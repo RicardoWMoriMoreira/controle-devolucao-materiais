@@ -45,4 +45,30 @@ public class CoursePersistenceAdapter implements CourseRepository {
                 entityManager.find(CourseJpaEntity.class, id)
         ).map(CourseJpaEntity::toDomain);
     }
+
+    @Override
+    @Transactional
+    public boolean updateCompositionIfUnchanged(Course original, Course updated) {
+        CourseJpaEntity entity = entityManager.find(
+                CourseJpaEntity.class,
+                original.getId(),
+                jakarta.persistence.LockModeType.PESSIMISTIC_WRITE
+        );
+
+        if (entity == null) {
+            return false;
+        }
+
+        Course current = entity.toDomain();
+
+        if (!new java.util.HashSet<>(current.getMaterialCodes()).equals(
+                new java.util.HashSet<>(original.getMaterialCodes())
+        )) {
+            return false;
+        }
+
+        entity.applyComposition(updated);
+        entityManager.flush();
+        return true;
+    }
 }

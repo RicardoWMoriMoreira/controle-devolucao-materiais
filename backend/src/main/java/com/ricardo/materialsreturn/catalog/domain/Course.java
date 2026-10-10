@@ -46,6 +46,10 @@ public final class Course {
         this.materialCodes = List.copyOf(normalizedCodes);
     }
 
+    public Course withComposition(List<String> newMaterialCodes) {
+        return new Course(id, name, newMaterialCodes);
+    }
+
     public UUID getId() {
         return id;
     }
@@ -58,3 +62,4 @@ public final class Course {
         return materialCodes;
     }
 }
+

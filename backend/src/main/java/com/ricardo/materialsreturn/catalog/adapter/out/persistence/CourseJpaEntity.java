@@ -37,4 +37,15 @@ public class CourseJpaEntity {
     public Course toDomain() {
         return new Course(id, name, materialCodes);
     }
+
+    public void applyComposition(Course updatedCourse) {
+        if (!id.equals(updatedCourse.getId())) {
+            throw new IllegalArgumentException(
+                    "A composicao deve pertencer ao mesmo curso."
+            );
+        }
+
+        materialCodes.clear();
+        materialCodes.addAll(updatedCourse.getMaterialCodes());
+    }
 }

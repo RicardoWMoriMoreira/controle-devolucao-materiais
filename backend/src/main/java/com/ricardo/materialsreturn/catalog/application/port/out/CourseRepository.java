@@ -12,4 +12,6 @@ public interface CourseRepository {
     List<Course> findAll();
 
     Optional<Course> findById(UUID id);
+
+    boolean updateCompositionIfUnchanged(Course original, Course updated);
 }

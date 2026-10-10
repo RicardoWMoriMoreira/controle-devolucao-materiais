@@ -39,5 +39,28 @@ public class CourseExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(
+        com.ricardo.materialsreturn.catalog.application.exception.CourseNotFoundException.class
+    )
+    public ProblemDetail handleNotFound(
+        com.ricardo.materialsreturn.catalog.application.exception.CourseNotFoundException exception
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND, exception.getMessage()
+        );
+        problem.setTitle("Curso nao encontrado");
+        return problem;
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ProblemDetail handleConflict(IllegalStateException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, exception.getMessage()
+        );
+        problem.setTitle("Conflito na composicao do curso");
+        return problem;
+    }
+
     public record FieldErrorResponse(String field, String message) {}
 }
+

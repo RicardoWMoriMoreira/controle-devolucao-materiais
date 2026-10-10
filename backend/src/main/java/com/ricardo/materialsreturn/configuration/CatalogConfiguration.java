@@ -44,4 +44,12 @@ public class CatalogConfiguration {
     ) {
         return new FindCourseService(repository);
     }
+
+    @Bean
+    public UpdateCourseCompositionUseCase updateCourseCompositionUseCase(
+            CourseRepository courses,
+            MaterialRepository materials
+    ) {
+        return new UpdateCourseCompositionService(courses, materials);
+    }
 }
