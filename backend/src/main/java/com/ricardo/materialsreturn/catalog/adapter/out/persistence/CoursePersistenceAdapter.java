@@ -3,6 +3,7 @@ package com.ricardo.materialsreturn.catalog.adapter.out.persistence;
 import com.ricardo.materialsreturn.catalog.application.port.out.CourseRepository;
 import com.ricardo.materialsreturn.catalog.domain.Course;
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,5 +21,18 @@ public class CoursePersistenceAdapter implements CourseRepository {
     public void save(Course course) {
         entityManager.persist(new CourseJpaEntity(course));
         entityManager.flush();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Course> findAll() {
+        return entityManager.createQuery(
+                "select distinct c from CourseJpaEntity c " +
+                "left join fetch c.materialCodes order by c.name, c.id",
+                CourseJpaEntity.class
+        ).getResultList()
+                .stream()
+                .map(CourseJpaEntity::toDomain)
+                .toList();
     }
 }
