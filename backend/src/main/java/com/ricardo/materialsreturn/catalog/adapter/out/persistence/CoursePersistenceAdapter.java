@@ -4,6 +4,8 @@ import com.ricardo.materialsreturn.catalog.application.port.out.CourseRepository
 import com.ricardo.materialsreturn.catalog.domain.Course;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,5 +36,13 @@ public class CoursePersistenceAdapter implements CourseRepository {
                 .stream()
                 .map(CourseJpaEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Course> findById(UUID id) {
+        return Optional.ofNullable(
+                entityManager.find(CourseJpaEntity.class, id)
+        ).map(CourseJpaEntity::toDomain);
     }
 }

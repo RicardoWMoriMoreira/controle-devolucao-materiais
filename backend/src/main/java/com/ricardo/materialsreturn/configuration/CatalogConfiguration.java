@@ -37,4 +37,11 @@ public class CatalogConfiguration {
     ) {
         return new ListCoursesService(repository);
     }
+
+    @Bean
+    public FindCourseUseCase findCourseUseCase(
+            CourseRepository repository
+    ) {
+        return new FindCourseService(repository);
+    }
 }
