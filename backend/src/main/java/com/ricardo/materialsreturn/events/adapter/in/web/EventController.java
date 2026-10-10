@@ -16,17 +16,20 @@ public class EventController {
     private final FindEventUseCase findUseCase;
     private final ListEventsUseCase listUseCase;
     private final ConfirmEventReturnUseCase confirmUseCase;
+    private final ReopenEventReturnUseCase reopenUseCase;
 
     public EventController(
             RegisterEventUseCase registerUseCase,
             FindEventUseCase findUseCase,
             ListEventsUseCase listUseCase,
-            ConfirmEventReturnUseCase confirmUseCase
+            ConfirmEventReturnUseCase confirmUseCase,
+            ReopenEventReturnUseCase reopenUseCase
     ) {
         this.registerUseCase = registerUseCase;
         this.findUseCase = findUseCase;
         this.listUseCase = listUseCase;
         this.confirmUseCase = confirmUseCase;
+        this.reopenUseCase = reopenUseCase;
     }
 
     @PostMapping
@@ -51,8 +54,7 @@ public class EventController {
             @PathVariable String number
     ) {
         return ResponseEntity.of(
-                findUseCase.findByNumber(number)
-                        .map(EventResponse::from)
+                findUseCase.findByNumber(number).map(EventResponse::from)
         );
     }
 
@@ -68,5 +70,10 @@ public class EventController {
     @PostMapping("/{number}/return")
     public EventResponse confirmReturn(@PathVariable String number) {
         return EventResponse.from(confirmUseCase.confirm(number));
+    }
+
+    @PostMapping("/{number}/return/reopen")
+    public EventResponse reopenReturn(@PathVariable String number) {
+        return EventResponse.from(reopenUseCase.reopen(number));
     }
 }

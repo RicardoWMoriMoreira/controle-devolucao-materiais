@@ -16,4 +16,6 @@ public interface EventRepository {
     List<CourseEvent> findAll(ReturnStatus status);
 
     boolean confirmReturnIfPending(String number);
+
+    boolean reopenReturnIfDelivered(String number);
 }

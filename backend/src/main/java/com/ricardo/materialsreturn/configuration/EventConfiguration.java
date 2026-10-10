@@ -33,4 +33,11 @@ public class EventConfiguration {
     ) {
         return new ConfirmEventReturnService(repository);
     }
+
+    @Bean
+    public ReopenEventReturnUseCase reopenEventReturnUseCase(
+            EventRepository repository
+    ) {
+        return new ReopenEventReturnService(repository);
+    }
 }

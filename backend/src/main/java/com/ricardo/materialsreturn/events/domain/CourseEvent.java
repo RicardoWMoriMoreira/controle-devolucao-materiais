@@ -64,6 +64,16 @@ public final class CourseEvent {
         return event;
     }
 
+    public void reopenReturn() {
+        if (returnStatus != ReturnStatus.ENTREGUE) {
+            throw new IllegalStateException(
+                    "Somente uma devolucao concluida pode ser reaberta."
+            );
+        }
+
+        returnStatus = ReturnStatus.NAO_ENTREGUE;
+    }
+
     public void confirmReturn() {
         if (returnStatus != ReturnStatus.NAO_ENTREGUE) {
             throw new IllegalStateException(
@@ -90,4 +100,5 @@ public final class CourseEvent {
         return returnStatus;
     }
 }
+
 

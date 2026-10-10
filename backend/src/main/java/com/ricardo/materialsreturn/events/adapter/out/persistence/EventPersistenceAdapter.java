@@ -82,4 +82,19 @@ public class EventPersistenceAdapter implements EventRepository {
 
         return updated == 1;
     }
+
+    @Override
+    @Transactional
+    public boolean reopenReturnIfDelivered(String number) {
+        int updated = entityManager.createQuery(
+                "update CourseEventJpaEntity e " +
+                "set e.returnStatus = :pending " +
+                "where e.number = :number and e.returnStatus = :delivered"
+        ).setParameter("pending", ReturnStatus.NAO_ENTREGUE)
+                .setParameter("delivered", ReturnStatus.ENTREGUE)
+                .setParameter("number", number)
+                .executeUpdate();
+
+        return updated == 1;
+    }
 }
