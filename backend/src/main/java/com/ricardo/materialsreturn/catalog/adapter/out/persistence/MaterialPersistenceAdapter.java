@@ -31,4 +31,14 @@ public class MaterialPersistenceAdapter implements MaterialRepository {
         entityManager.persist(new MaterialJpaEntity(material));
         entityManager.flush();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<Material> findAll() {
+        return repository.findAll(
+                org.springframework.data.domain.Sort.by("code")
+        ).stream()
+                .map(MaterialJpaEntity::toDomain)
+                .toList();
+    }
 }

@@ -1,8 +1,10 @@
 package com.ricardo.materialsreturn.catalog.adapter.in.web;
 
+import com.ricardo.materialsreturn.catalog.application.port.in.ListMaterialsUseCase;
 import com.ricardo.materialsreturn.catalog.application.port.in.RegisterMaterialUseCase;
 import com.ricardo.materialsreturn.catalog.domain.Material;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,17 +13,22 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/materials")
 public class MaterialController {
 
-    private final RegisterMaterialUseCase useCase;
+    private final RegisterMaterialUseCase registerUseCase;
+    private final ListMaterialsUseCase listUseCase;
 
-    public MaterialController(RegisterMaterialUseCase useCase) {
-        this.useCase = useCase;
+    public MaterialController(
+            RegisterMaterialUseCase registerUseCase,
+            ListMaterialsUseCase listUseCase
+    ) {
+        this.registerUseCase = registerUseCase;
+        this.listUseCase = listUseCase;
     }
 
     @PostMapping
     public ResponseEntity<MaterialResponse> register(
             @Valid @RequestBody RegisterMaterialRequest request
     ) {
-        Material material = useCase.register(
+        Material material = registerUseCase.register(
                 request.code(),
                 request.description(),
                 request.type()
@@ -30,5 +37,13 @@ public class MaterialController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(MaterialResponse.from(material));
+    }
+
+    @GetMapping
+    public List<MaterialResponse> list() {
+        return listUseCase.list()
+                .stream()
+                .map(MaterialResponse::from)
+                .toList();
     }
 }
