@@ -1,0 +1,34 @@
+package com.ricardo.materialsreturn.catalog.adapter.out.persistence;
+
+import com.ricardo.materialsreturn.catalog.application.port.out.MaterialRepository;
+import com.ricardo.materialsreturn.catalog.domain.Material;
+import jakarta.persistence.EntityManager;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+@Repository
+public class MaterialPersistenceAdapter implements MaterialRepository {
+
+    private final SpringDataMaterialRepository repository;
+    private final EntityManager entityManager;
+
+    public MaterialPersistenceAdapter(
+            SpringDataMaterialRepository repository,
+            EntityManager entityManager
+    ) {
+        this.repository = repository;
+        this.entityManager = entityManager;
+    }
+
+    @Override
+    public boolean existsByCode(String code) {
+        return repository.existsById(code);
+    }
+
+    @Override
+    @Transactional
+    public void save(Material material) {
+        entityManager.persist(new MaterialJpaEntity(material));
+        entityManager.flush();
+    }
+}

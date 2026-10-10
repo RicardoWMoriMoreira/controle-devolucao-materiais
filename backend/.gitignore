@@ -1,0 +1,6 @@
+@'
+backend/target/
+backend.zip
+*.bak
+.env
+'@ | Set-Content -Path ".gitignore" -Encoding ascii
