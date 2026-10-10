@@ -3,6 +3,10 @@ package com.ricardo.materialsreturn.catalog.adapter.out.persistence;
 import com.ricardo.materialsreturn.catalog.application.port.out.MaterialRepository;
 import com.ricardo.materialsreturn.catalog.domain.Material;
 import jakarta.persistence.EntityManager;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,23 +38,39 @@ public class MaterialPersistenceAdapter implements MaterialRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public java.util.List<Material> findAll() {
-        return repository.findAll(
-                org.springframework.data.domain.Sort.by("code")
-        ).stream()
+    public List<Material> findAll() {
+        return repository.findAll(Sort.by("code")).stream()
                 .map(MaterialJpaEntity::toDomain)
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public java.util.List<Material> findByCodes(java.util.Set<String> codes) {
+    public List<Material> findByCodes(Set<String> codes) {
         if (codes.isEmpty()) {
-            return java.util.List.of();
+            return List.of();
         }
 
         return repository.findAllById(codes).stream()
                 .map(MaterialJpaEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Material> findByCode(String code) {
+        return repository.findById(code)
+                .map(MaterialJpaEntity::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public boolean deactivateIfActive(String code) {
+        return entityManager.createQuery(
+                "update MaterialJpaEntity m set m.active = false " +
+                "where m.code = :code and m.active = true"
+        )
+                .setParameter("code", code)
+                .executeUpdate() == 1;
     }
 }

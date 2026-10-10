@@ -8,10 +8,14 @@ public interface CourseCatalog {
 
     Optional<CourseComposition> findById(UUID courseId);
 
-    record CourseComposition(UUID id, List<String> materialCodes) {
-
+    record CourseComposition(
+            UUID id,
+            List<String> materialCodes,
+            List<String> unavailableMaterialCodes
+    ) {
         public CourseComposition {
             materialCodes = List.copyOf(materialCodes);
+            unavailableMaterialCodes = List.copyOf(unavailableMaterialCodes);
         }
     }
 }

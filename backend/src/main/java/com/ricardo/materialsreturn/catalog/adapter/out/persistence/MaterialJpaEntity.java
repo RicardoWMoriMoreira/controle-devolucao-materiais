@@ -19,6 +19,9 @@ public class MaterialJpaEntity {
     @Column(name = "type", nullable = false, length = 20)
     private MaterialType type;
 
+    @Column(name = "active", nullable = false)
+    private boolean active;
+
     protected MaterialJpaEntity() {
     }
 
@@ -26,9 +29,10 @@ public class MaterialJpaEntity {
         this.code = material.getCode();
         this.description = material.getDescription();
         this.type = material.getType();
+        this.active = material.isActive();
     }
 
     public Material toDomain() {
-        return new Material(code, description, type);
+        return Material.restore(code, description, type, active);
     }
 }

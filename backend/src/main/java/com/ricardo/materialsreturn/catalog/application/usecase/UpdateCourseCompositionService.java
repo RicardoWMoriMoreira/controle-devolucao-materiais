@@ -35,10 +35,13 @@ public final class UpdateCourseCompositionService
         Course updated = original.withComposition(materialCodes);
 
         for (String code : updated.getMaterialCodes()) {
-            if (!materials.existsByCode(code)) {
-                throw new IllegalArgumentException(
-                        "Material nao cadastrado: " + code
-                );
+            var material = materials.findByCode(code)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Material nao cadastrado: " + code
+                    ));
+
+            if (!material.isActive()) {
+                throw new IllegalArgumentException("Material inativo: " + code);
             }
         }
 

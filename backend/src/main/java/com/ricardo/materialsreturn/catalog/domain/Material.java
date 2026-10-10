@@ -5,8 +5,15 @@ public final class Material {
     private final String code;
     private final String description;
     private final MaterialType type;
+    private final boolean active;
 
     public Material(String code, String description, MaterialType type) {
+        this(code, description, type, true);
+    }
+
+    private Material(
+            String code, String description, MaterialType type, boolean active
+    ) {
         if (code == null || code.isBlank()) {
             throw new IllegalArgumentException("Informe o codigo do material.");
         }
@@ -28,6 +35,17 @@ public final class Material {
         this.code = code.strip();
         this.description = description.strip();
         this.type = type;
+        this.active = active;
+    }
+
+    public static Material restore(
+            String code, String description, MaterialType type, boolean active
+    ) {
+        return new Material(code, description, type, active);
+    }
+
+    public Material deactivate() {
+        return new Material(code, description, type, false);
     }
 
     public String getCode() {
@@ -41,5 +59,8 @@ public final class Material {
     public MaterialType getType() {
         return type;
     }
-}
 
+    public boolean isActive() {
+        return active;
+    }
+}

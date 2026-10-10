@@ -26,10 +26,13 @@ public final class RegisterCourseService implements RegisterCourseUseCase {
         Course course = new Course(UUID.randomUUID(), name, materialCodes);
 
         for (String code : course.getMaterialCodes()) {
-            if (!materialRepository.existsByCode(code)) {
-                throw new IllegalArgumentException(
-                        "Material nao cadastrado: " + code
-                );
+            var material = materialRepository.findByCode(code)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Material nao cadastrado: " + code
+                    ));
+
+            if (!material.isActive()) {
+                throw new IllegalArgumentException("Material inativo: " + code);
             }
         }
 

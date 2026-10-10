@@ -6,14 +6,16 @@ import com.ricardo.materialsreturn.catalog.domain.MaterialType;
 public record MaterialResponse(
         String code,
         String description,
-        MaterialType type
+        MaterialType type,
+        boolean active
 ) {
 
     public static MaterialResponse from(Material material) {
         return new MaterialResponse(
                 material.getCode(),
                 material.getDescription(),
-                material.getType()
+                material.getType(),
+                material.isActive()
         );
     }
 }

@@ -25,7 +25,7 @@ class RegisterEventServiceTest {
     private void configureCourse() {
         when(catalog.findById(courseId)).thenReturn(Optional.of(
                 new CourseCatalog.CourseComposition(
-                        courseId, List.of("PR.0354", "SN.0201", "MA.0037")
+                        courseId, List.of("PR.0354", "SN.0201", "MA.0037"), List.of()
                 )
         ));
     }
@@ -109,6 +109,32 @@ class RegisterEventServiceTest {
                 )
         );
 
+        verify(repository, never()).save(any(CourseEvent.class));
+    }
+
+    @Test
+    void shouldRejectUnavailableMaterialWithoutSaving() {
+        when(catalog.findById(courseId)).thenReturn(Optional.of(
+                new CourseCatalog.CourseComposition(
+                        courseId,
+                        List.of("PR.0354", "SN.0201", "MA.0037"),
+                        List.of("SN.0201")
+                )
+        ));
+
+        var exception = assertThrows(IllegalArgumentException.class, () ->
+                service.register(
+                        "267776", courseId,
+                        List.of(
+                                new EventItem("PR.0354", 20, 11),
+                                new EventItem("SN.0201", 0, 0),
+                                new EventItem("MA.0037", 20, 11)
+                        )
+                )
+        );
+
+        assertTrue(exception.getMessage().contains("SN.0201"));
+        assertTrue(exception.getMessage().contains("Atualize a composicao"));
         verify(repository, never()).save(any(CourseEvent.class));
     }
 }

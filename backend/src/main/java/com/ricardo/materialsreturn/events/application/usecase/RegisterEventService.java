@@ -42,6 +42,14 @@ public final class RegisterEventService implements RegisterEventUseCase {
                         new IllegalArgumentException("Curso nao cadastrado.")
                 );
 
+        if (!composition.unavailableMaterialCodes().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "O curso possui materiais inativos ou nao cadastrados: "
+                            + String.join(", ", composition.unavailableMaterialCodes())
+                            + ". Atualize a composicao do curso."
+            );
+        }
+
         var expectedCodes = new HashSet<>(composition.materialCodes());
 
         var registeredCodes = event.getItems().stream()
@@ -58,3 +66,4 @@ public final class RegisterEventService implements RegisterEventUseCase {
         return event;
     }
 }
+

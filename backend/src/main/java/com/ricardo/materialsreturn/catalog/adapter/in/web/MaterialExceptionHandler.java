@@ -1,6 +1,7 @@
 package com.ricardo.materialsreturn.catalog.adapter.in.web;
 
 import com.ricardo.materialsreturn.catalog.application.exception.DuplicateMaterialCodeException;
+import com.ricardo.materialsreturn.catalog.application.exception.MaterialNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -12,31 +13,58 @@ public class MaterialExceptionHandler {
 
     @ExceptionHandler(DuplicateMaterialCodeException.class)
     public ProblemDetail handleDuplicate(DuplicateMaterialCodeException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.CONFLICT, exception.getMessage()
+        return problem(
+                HttpStatus.CONFLICT, "Codigo de material duplicado",
+                exception.getMessage()
         );
-        problem.setTitle("Codigo de material duplicado");
-        return problem;
+    }
+
+    @ExceptionHandler(MaterialNotFoundException.class)
+    public ProblemDetail handleNotFound(MaterialNotFoundException exception) {
+        return problem(
+                HttpStatus.NOT_FOUND, "Material nao encontrado",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ProblemDetail handleConflict(IllegalStateException exception) {
+        return problem(
+                HttpStatus.CONFLICT, "Operacao nao permitida",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleInvalid(IllegalArgumentException exception) {
+        return problem(
+                HttpStatus.BAD_REQUEST, "Dados invalidos",
+                exception.getMessage()
+        );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
+        ProblemDetail problem = problem(
+                HttpStatus.BAD_REQUEST, "Dados invalidos",
                 "Confira os campos informados."
         );
-        problem.setTitle("Dados invalidos");
 
-        var errors = exception.getBindingResult()
-                .getFieldErrors()
-                .stream()
+        var errors = exception.getBindingResult().getFieldErrors().stream()
                 .map(error -> new FieldErrorResponse(
-                        error.getField(),
-                        error.getDefaultMessage()
+                        error.getField(), error.getDefaultMessage()
                 ))
                 .toList();
 
         problem.setProperty("errors", errors);
+        return problem;
+    }
+
+    private ProblemDetail problem(
+            HttpStatus status, String title, String detail
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setTitle(title);
         return problem;
     }
 

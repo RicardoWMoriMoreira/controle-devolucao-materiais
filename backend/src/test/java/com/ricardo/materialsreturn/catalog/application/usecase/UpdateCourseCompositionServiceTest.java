@@ -3,6 +3,8 @@ package com.ricardo.materialsreturn.catalog.application.usecase;
 import com.ricardo.materialsreturn.catalog.application.exception.CourseNotFoundException;
 import com.ricardo.materialsreturn.catalog.application.port.out.*;
 import com.ricardo.materialsreturn.catalog.domain.Course;
+import com.ricardo.materialsreturn.catalog.domain.Material;
+import com.ricardo.materialsreturn.catalog.domain.MaterialType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,12 +25,18 @@ class UpdateCourseCompositionServiceTest {
         return new Course(id, "Brigada", List.of("PR.0354"));
     }
 
+    private Material material(String code) {
+        return new Material(code, "Apostila", MaterialType.APOSTILA);
+    }
+
     @Test
     void shouldUpdateCompositionPreservingOriginal() {
         Course original = originalCourse();
         when(courses.findById(id)).thenReturn(Optional.of(original));
-        when(materials.existsByCode("PR.0354")).thenReturn(true);
-        when(materials.existsByCode("SN.0201")).thenReturn(true);
+        when(materials.findByCode("PR.0354"))
+                .thenReturn(Optional.of(material("PR.0354")));
+        when(materials.findByCode("SN.0201"))
+                .thenReturn(Optional.of(material("SN.0201")));
         when(courses.updateCompositionIfUnchanged(
                 same(original), any(Course.class)
         )).thenReturn(true);
@@ -56,11 +64,27 @@ class UpdateCourseCompositionServiceTest {
     @Test
     void shouldRejectMissingMaterial() {
         when(courses.findById(id)).thenReturn(Optional.of(originalCourse()));
+        when(materials.findByCode("INEXISTENTE")).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () ->
+        var exception = assertThrows(IllegalArgumentException.class, () ->
                 service.update(id, List.of("INEXISTENTE"))
         );
 
+        assertEquals("Material nao cadastrado: INEXISTENTE", exception.getMessage());
+        verify(courses, never()).updateCompositionIfUnchanged(any(), any());
+    }
+
+    @Test
+    void shouldRejectInactiveMaterial() {
+        when(courses.findById(id)).thenReturn(Optional.of(originalCourse()));
+        when(materials.findByCode("PR.0354"))
+                .thenReturn(Optional.of(material("PR.0354").deactivate()));
+
+        var exception = assertThrows(IllegalArgumentException.class, () ->
+                service.update(id, List.of("PR.0354"))
+        );
+
+        assertEquals("Material inativo: PR.0354", exception.getMessage());
         verify(courses, never()).updateCompositionIfUnchanged(any(), any());
     }
 
@@ -79,7 +103,8 @@ class UpdateCourseCompositionServiceTest {
     @Test
     void shouldRejectConcurrentChange() {
         when(courses.findById(id)).thenReturn(Optional.of(originalCourse()));
-        when(materials.existsByCode("PR.0354")).thenReturn(true);
+        when(materials.findByCode("PR.0354"))
+                .thenReturn(Optional.of(material("PR.0354")));
         when(courses.updateCompositionIfUnchanged(any(), any())).thenReturn(false);
 
         assertThrows(IllegalStateException.class, () ->

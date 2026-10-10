@@ -2,6 +2,7 @@ package com.ricardo.materialsreturn.catalog.application.port.out;
 
 import com.ricardo.materialsreturn.catalog.domain.Material;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public interface MaterialRepository {
@@ -13,4 +14,8 @@ public interface MaterialRepository {
     List<Material> findAll();
 
     List<Material> findByCodes(Set<String> codes);
+
+    Optional<Material> findByCode(String code);
+
+    boolean deactivateIfActive(String code);
 }
