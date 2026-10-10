@@ -1,6 +1,8 @@
 package com.ricardo.materialsreturn.events.application.port.out;
 
 import com.ricardo.materialsreturn.events.domain.CourseEvent;
+import com.ricardo.materialsreturn.events.domain.ReturnStatus;
+import java.util.List;
 import java.util.Optional;
 
 public interface EventRepository {
@@ -10,4 +12,6 @@ public interface EventRepository {
     void save(CourseEvent event);
 
     Optional<CourseEvent> findByNumber(String number);
+
+    List<CourseEvent> findAll(ReturnStatus status);
 }

@@ -2,7 +2,9 @@ package com.ricardo.materialsreturn.events.adapter.out.persistence;
 
 import com.ricardo.materialsreturn.events.application.port.out.EventRepository;
 import com.ricardo.materialsreturn.events.domain.CourseEvent;
+import com.ricardo.materialsreturn.events.domain.ReturnStatus;
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,5 +43,28 @@ public class EventPersistenceAdapter implements EventRepository {
         return Optional.ofNullable(
                 entityManager.find(CourseEventJpaEntity.class, number)
         ).map(CourseEventJpaEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CourseEvent> findAll(ReturnStatus status) {
+        String hql = "select distinct e from CourseEventJpaEntity e " +
+                "left join fetch e.items";
+
+        if (status != null) {
+            hql += " where e.returnStatus = :status";
+        }
+
+        hql += " order by e.number";
+
+        var query = entityManager.createQuery(hql, CourseEventJpaEntity.class);
+
+        if (status != null) {
+            query.setParameter("status", status);
+        }
+
+        return query.getResultList().stream()
+                .map(CourseEventJpaEntity::toDomain)
+                .toList();
     }
 }
