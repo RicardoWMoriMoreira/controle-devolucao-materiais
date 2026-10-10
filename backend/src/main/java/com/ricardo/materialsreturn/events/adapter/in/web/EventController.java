@@ -1,5 +1,6 @@
 package com.ricardo.materialsreturn.events.adapter.in.web;
 
+import com.ricardo.materialsreturn.events.application.port.in.FindEventUseCase;
 import com.ricardo.materialsreturn.events.application.port.in.RegisterEventUseCase;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -11,9 +12,14 @@ import org.springframework.web.bind.annotation.*;
 public class EventController {
 
     private final RegisterEventUseCase registerUseCase;
+    private final FindEventUseCase findUseCase;
 
-    public EventController(RegisterEventUseCase registerUseCase) {
+    public EventController(
+            RegisterEventUseCase registerUseCase,
+            FindEventUseCase findUseCase
+    ) {
         this.registerUseCase = registerUseCase;
+        this.findUseCase = findUseCase;
     }
 
     @PostMapping
@@ -25,13 +31,21 @@ public class EventController {
                 .toList();
 
         var event = registerUseCase.register(
-                request.number(),
-                request.courseId(),
-                items
+                request.number(), request.courseId(), items
         );
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(EventResponse.from(event));
+    }
+
+    @GetMapping("/{number}")
+    public ResponseEntity<EventResponse> findByNumber(
+            @PathVariable String number
+    ) {
+        return ResponseEntity.of(
+                findUseCase.findByNumber(number)
+                        .map(EventResponse::from)
+        );
     }
 }

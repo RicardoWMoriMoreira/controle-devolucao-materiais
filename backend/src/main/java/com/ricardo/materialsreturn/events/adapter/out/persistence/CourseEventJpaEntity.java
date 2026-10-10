@@ -43,4 +43,15 @@ public class CourseEventJpaEntity {
                         .toList()
         );
     }
+
+    public CourseEvent toDomain() {
+        return CourseEvent.restore(
+                number,
+                courseId,
+                items.stream()
+                        .map(EventItemJpa::toDomain)
+                        .toList(),
+                returnStatus
+        );
+    }
 }

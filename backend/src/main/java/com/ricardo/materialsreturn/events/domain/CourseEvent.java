@@ -45,6 +45,25 @@ public final class CourseEvent {
                 : ReturnStatus.NAO_ENTREGUE;
     }
 
+    public static CourseEvent restore(
+            String number,
+            UUID courseId,
+            List<EventItem> items,
+            ReturnStatus savedStatus
+    ) {
+        CourseEvent event = new CourseEvent(number, courseId, items);
+
+        if (savedStatus == ReturnStatus.ENTREGUE) {
+            event.confirmReturn();
+        } else if (savedStatus != event.getReturnStatus()) {
+            throw new IllegalArgumentException(
+                    "Status salvo incompativel com as quantidades."
+            );
+        }
+
+        return event;
+    }
+
     public void confirmReturn() {
         if (returnStatus != ReturnStatus.NAO_ENTREGUE) {
             throw new IllegalStateException(
@@ -71,3 +90,4 @@ public final class CourseEvent {
         return returnStatus;
     }
 }
+

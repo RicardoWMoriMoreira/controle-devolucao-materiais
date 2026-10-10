@@ -3,6 +3,7 @@ package com.ricardo.materialsreturn.events.adapter.out.persistence;
 import com.ricardo.materialsreturn.events.application.port.out.EventRepository;
 import com.ricardo.materialsreturn.events.domain.CourseEvent;
 import jakarta.persistence.EntityManager;
+import java.util.Optional;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,5 +33,13 @@ public class EventPersistenceAdapter implements EventRepository {
     public void save(CourseEvent event) {
         entityManager.persist(new CourseEventJpaEntity(event));
         entityManager.flush();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CourseEvent> findByNumber(String number) {
+        return Optional.ofNullable(
+                entityManager.find(CourseEventJpaEntity.class, number)
+        ).map(CourseEventJpaEntity::toDomain);
     }
 }
