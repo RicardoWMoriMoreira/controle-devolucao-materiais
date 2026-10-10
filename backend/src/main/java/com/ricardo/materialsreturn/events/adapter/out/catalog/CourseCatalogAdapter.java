@@ -38,7 +38,8 @@ public class CourseCatalogAdapter implements CourseCatalog {
                     .filter(code -> !activeCodes.contains(code))
                     .toList();
 
-            return new CourseComposition(course.getId(), codes, unavailable);
+            return new CourseComposition(course.getId(), codes, unavailable, course.isActive());
         });
     }
 }
+

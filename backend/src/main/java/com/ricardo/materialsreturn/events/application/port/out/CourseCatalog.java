@@ -11,7 +11,8 @@ public interface CourseCatalog {
     record CourseComposition(
             UUID id,
             List<String> materialCodes,
-            List<String> unavailableMaterialCodes
+            List<String> unavailableMaterialCodes,
+            boolean active
     ) {
         public CourseComposition {
             materialCodes = List.copyOf(materialCodes);

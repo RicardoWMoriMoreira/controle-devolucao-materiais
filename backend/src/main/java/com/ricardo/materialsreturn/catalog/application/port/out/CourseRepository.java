@@ -14,4 +14,6 @@ public interface CourseRepository {
     Optional<Course> findById(UUID id);
 
     boolean updateCompositionIfUnchanged(Course original, Course updated);
+
+    boolean deactivateIfActive(UUID id);
 }

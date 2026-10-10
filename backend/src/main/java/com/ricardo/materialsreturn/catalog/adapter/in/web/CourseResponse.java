@@ -7,14 +7,16 @@ import java.util.UUID;
 public record CourseResponse(
         UUID id,
         String name,
-        List<String> materialCodes
+        List<String> materialCodes,
+        boolean active
 ) {
 
     public static CourseResponse from(Course course) {
         return new CourseResponse(
                 course.getId(),
                 course.getName(),
-                course.getMaterialCodes()
+                course.getMaterialCodes(),
+                course.isActive()
         );
     }
 }

@@ -57,10 +57,11 @@ public class CourseExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT, exception.getMessage()
         );
-        problem.setTitle("Conflito na composicao do curso");
+        problem.setTitle("Operacao do curso nao permitida");
         return problem;
     }
 
     public record FieldErrorResponse(String field, String message) {}
 }
+
 

@@ -3,6 +3,8 @@ package com.ricardo.materialsreturn.catalog.adapter.out.persistence;
 import com.ricardo.materialsreturn.catalog.application.port.out.CourseRepository;
 import com.ricardo.materialsreturn.catalog.domain.Course;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,8 +34,7 @@ public class CoursePersistenceAdapter implements CourseRepository {
                 "select distinct c from CourseJpaEntity c " +
                 "left join fetch c.materialCodes order by c.name, c.id",
                 CourseJpaEntity.class
-        ).getResultList()
-                .stream()
+        ).getResultList().stream()
                 .map(CourseJpaEntity::toDomain)
                 .toList();
     }
@@ -52,7 +53,7 @@ public class CoursePersistenceAdapter implements CourseRepository {
         CourseJpaEntity entity = entityManager.find(
                 CourseJpaEntity.class,
                 original.getId(),
-                jakarta.persistence.LockModeType.PESSIMISTIC_WRITE
+                LockModeType.PESSIMISTIC_WRITE
         );
 
         if (entity == null) {
@@ -61,14 +62,26 @@ public class CoursePersistenceAdapter implements CourseRepository {
 
         Course current = entity.toDomain();
 
-        if (!new java.util.HashSet<>(current.getMaterialCodes()).equals(
-                new java.util.HashSet<>(original.getMaterialCodes())
-        )) {
+        if (current.isActive() != original.isActive()
+                || !new HashSet<>(current.getMaterialCodes()).equals(
+                        new HashSet<>(original.getMaterialCodes())
+                )) {
             return false;
         }
 
         entity.applyComposition(updated);
         entityManager.flush();
         return true;
+    }
+
+    @Override
+    @Transactional
+    public boolean deactivateIfActive(UUID id) {
+        return entityManager.createQuery(
+                "update CourseJpaEntity c set c.active = false " +
+                "where c.id = :id and c.active = true"
+        )
+                .setParameter("id", id)
+                .executeUpdate() == 1;
     }
 }

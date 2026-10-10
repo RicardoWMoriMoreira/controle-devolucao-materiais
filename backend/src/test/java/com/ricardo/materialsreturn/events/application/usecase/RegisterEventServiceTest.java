@@ -25,7 +25,7 @@ class RegisterEventServiceTest {
     private void configureCourse() {
         when(catalog.findById(courseId)).thenReturn(Optional.of(
                 new CourseCatalog.CourseComposition(
-                        courseId, List.of("PR.0354", "SN.0201", "MA.0037"), List.of()
+                        courseId, List.of("PR.0354", "SN.0201", "MA.0037"), List.of(), true
                 )
         ));
     }
@@ -118,7 +118,7 @@ class RegisterEventServiceTest {
                 new CourseCatalog.CourseComposition(
                         courseId,
                         List.of("PR.0354", "SN.0201", "MA.0037"),
-                        List.of("SN.0201")
+                        List.of("SN.0201"), true
                 )
         ));
 
@@ -135,6 +135,28 @@ class RegisterEventServiceTest {
 
         assertTrue(exception.getMessage().contains("SN.0201"));
         assertTrue(exception.getMessage().contains("Atualize a composicao"));
+        verify(repository, never()).save(any(CourseEvent.class));
+    }
+
+    @Test
+    void shouldRejectInactiveCourseWithoutSaving() {
+        when(catalog.findById(courseId)).thenReturn(Optional.of(
+                new CourseCatalog.CourseComposition(
+                        courseId, List.of("PR.0354"), List.of(), false
+                )
+        ));
+
+        var exception = assertThrows(IllegalArgumentException.class, () ->
+                service.register(
+                        "267776", courseId,
+                        List.of(new EventItem("PR.0354", 20, 11))
+                )
+        );
+
+        assertEquals(
+                "Curso inativo. Selecione um curso ativo.",
+                exception.getMessage()
+        );
         verify(repository, never()).save(any(CourseEvent.class));
     }
 }

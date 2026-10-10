@@ -9,8 +9,15 @@ public final class Course {
     private final UUID id;
     private final String name;
     private final List<String> materialCodes;
+    private final boolean active;
 
     public Course(UUID id, String name, List<String> materialCodes) {
+        this(id, name, materialCodes, true);
+    }
+
+    private Course(
+            UUID id, String name, List<String> materialCodes, boolean active
+    ) {
         if (id == null) {
             throw new IllegalArgumentException("Informe o identificador do curso.");
         }
@@ -44,10 +51,21 @@ public final class Course {
         this.id = id;
         this.name = name.strip();
         this.materialCodes = List.copyOf(normalizedCodes);
+        this.active = active;
+    }
+
+    public static Course restore(
+            UUID id, String name, List<String> materialCodes, boolean active
+    ) {
+        return new Course(id, name, materialCodes, active);
+    }
+
+    public Course deactivate() {
+        return new Course(id, name, materialCodes, false);
     }
 
     public Course withComposition(List<String> newMaterialCodes) {
-        return new Course(id, name, newMaterialCodes);
+        return new Course(id, name, newMaterialCodes, active);
     }
 
     public UUID getId() {
@@ -61,5 +79,8 @@ public final class Course {
     public List<String> getMaterialCodes() {
         return materialCodes;
     }
-}
 
+    public boolean isActive() {
+        return active;
+    }
+}

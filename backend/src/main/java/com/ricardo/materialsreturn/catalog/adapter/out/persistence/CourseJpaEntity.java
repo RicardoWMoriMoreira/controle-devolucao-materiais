@@ -17,6 +17,9 @@ public class CourseJpaEntity {
     @Column(name = "name", nullable = false, columnDefinition = "text")
     private String name;
 
+    @Column(name = "active", nullable = false)
+    private boolean active;
+
     @ElementCollection
     @CollectionTable(
             name = "course_materials",
@@ -31,11 +34,12 @@ public class CourseJpaEntity {
     public CourseJpaEntity(Course course) {
         this.id = course.getId();
         this.name = course.getName();
+        this.active = course.isActive();
         this.materialCodes = new ArrayList<>(course.getMaterialCodes());
     }
 
     public Course toDomain() {
-        return new Course(id, name, materialCodes);
+        return Course.restore(id, name, materialCodes, active);
     }
 
     public void applyComposition(Course updatedCourse) {

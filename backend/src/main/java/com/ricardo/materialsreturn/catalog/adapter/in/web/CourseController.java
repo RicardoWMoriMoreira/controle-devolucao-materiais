@@ -15,15 +15,18 @@ public class CourseController {
     private final RegisterCourseUseCase registerUseCase;
     private final ListCoursesUseCase listUseCase;
     private final UpdateCourseCompositionUseCase updateUseCase;
+    private final DeactivateCourseUseCase deactivateUseCase;
 
     public CourseController(
             RegisterCourseUseCase registerUseCase,
             ListCoursesUseCase listUseCase,
-            UpdateCourseCompositionUseCase updateUseCase
+            UpdateCourseCompositionUseCase updateUseCase,
+            DeactivateCourseUseCase deactivateUseCase
     ) {
         this.registerUseCase = registerUseCase;
         this.listUseCase = listUseCase;
         this.updateUseCase = updateUseCase;
+        this.deactivateUseCase = deactivateUseCase;
     }
 
     @PostMapping
@@ -54,5 +57,11 @@ public class CourseController {
         return CourseResponse.from(
                 updateUseCase.update(id, request.materialCodes())
         );
+    }
+
+    @PostMapping("/{id}/deactivate")
+    public ResponseEntity<Void> deactivate(@PathVariable UUID id) {
+        deactivateUseCase.deactivate(id);
+        return ResponseEntity.noContent().build();
     }
 }

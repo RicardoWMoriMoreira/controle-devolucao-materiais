@@ -60,4 +60,20 @@ class CourseCatalogAdapterTest {
         assertTrue(adapter.findById(id).isEmpty());
         verifyNoInteractions(materials);
     }
+
+    @Test
+    void shouldExposeInactiveCourseState() {
+        when(courses.findById(id)).thenReturn(Optional.of(
+                new Course(id, "Curso", List.of("A")).deactivate()
+        ));
+        when(materials.findByCodes(Set.of("A"))).thenReturn(List.of(
+                new Material("A", "Apostila", MaterialType.APOSTILA)
+        ));
+
+        var composition = adapter.findById(id).orElseThrow();
+
+        assertFalse(composition.active());
+        assertEquals(List.of("A"), composition.materialCodes());
+        assertTrue(composition.unavailableMaterialCodes().isEmpty());
+    }
 }
