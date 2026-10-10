@@ -54,4 +54,21 @@ public class CourseEventJpaEntity {
                 returnStatus
         );
     }
+
+    public void applyCorrection(CourseEvent correctedEvent) {
+        if (!number.equals(correctedEvent.getNumber())
+                || !courseId.equals(correctedEvent.getCourseId())) {
+            throw new IllegalArgumentException(
+                    "A correcao deve pertencer ao mesmo evento e curso."
+            );
+        }
+
+        var correctedItems = correctedEvent.getItems().stream()
+                .map(EventItemJpa::new)
+                .toList();
+
+        items.clear();
+        items.addAll(correctedItems);
+        returnStatus = correctedEvent.getReturnStatus();
+    }
 }

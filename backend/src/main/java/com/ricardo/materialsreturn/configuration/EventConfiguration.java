@@ -40,4 +40,11 @@ public class EventConfiguration {
     ) {
         return new ReopenEventReturnService(repository);
     }
+
+    @Bean
+    public CorrectEventQuantitiesUseCase correctEventQuantitiesUseCase(
+            EventRepository repository
+    ) {
+        return new CorrectEventQuantitiesService(repository);
+    }
 }

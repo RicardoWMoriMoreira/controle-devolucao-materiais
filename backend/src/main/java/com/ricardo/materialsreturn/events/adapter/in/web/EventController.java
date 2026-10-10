@@ -17,19 +17,22 @@ public class EventController {
     private final ListEventsUseCase listUseCase;
     private final ConfirmEventReturnUseCase confirmUseCase;
     private final ReopenEventReturnUseCase reopenUseCase;
+    private final CorrectEventQuantitiesUseCase correctUseCase;
 
     public EventController(
             RegisterEventUseCase registerUseCase,
             FindEventUseCase findUseCase,
             ListEventsUseCase listUseCase,
             ConfirmEventReturnUseCase confirmUseCase,
-            ReopenEventReturnUseCase reopenUseCase
+            ReopenEventReturnUseCase reopenUseCase,
+            CorrectEventQuantitiesUseCase correctUseCase
     ) {
         this.registerUseCase = registerUseCase;
         this.findUseCase = findUseCase;
         this.listUseCase = listUseCase;
         this.confirmUseCase = confirmUseCase;
         this.reopenUseCase = reopenUseCase;
+        this.correctUseCase = correctUseCase;
     }
 
     @PostMapping
@@ -75,5 +78,19 @@ public class EventController {
     @PostMapping("/{number}/return/reopen")
     public EventResponse reopenReturn(@PathVariable String number) {
         return EventResponse.from(reopenUseCase.reopen(number));
+    }
+
+    @PatchMapping("/{number}/items/{materialCode}/quantities")
+    public EventResponse correctQuantities(
+            @PathVariable String number,
+            @PathVariable String materialCode,
+            @Valid @RequestBody CorrectEventQuantitiesRequest request
+    ) {
+        return EventResponse.from(correctUseCase.correct(
+                number,
+                materialCode,
+                request.receivedQuantity(),
+                request.distributedQuantity()
+        ));
     }
 }

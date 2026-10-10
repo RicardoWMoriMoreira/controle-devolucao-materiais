@@ -18,4 +18,6 @@ public interface EventRepository {
     boolean confirmReturnIfPending(String number);
 
     boolean reopenReturnIfDelivered(String number);
+
+    boolean correctIfUnchanged(CourseEvent original, CourseEvent corrected);
 }

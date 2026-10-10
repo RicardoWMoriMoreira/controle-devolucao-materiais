@@ -8,7 +8,7 @@ public final class CourseEvent {
 
     private final String number;
     private final UUID courseId;
-    private final List<EventItem> items;
+    private List<EventItem> items;
     private ReturnStatus returnStatus;
 
     public CourseEvent(String number, UUID courseId, List<EventItem> items) {
@@ -64,6 +64,40 @@ public final class CourseEvent {
         return event;
     }
 
+    public void correctQuantities(
+            String materialCode,
+            int receivedQuantity,
+            int distributedQuantity
+    ) {
+        if (returnStatus == ReturnStatus.ENTREGUE) {
+            throw new IllegalStateException(
+                    "Reabra a devolucao antes de corrigir quantidades."
+            );
+        }
+
+        EventItem replacement = new EventItem(
+                materialCode, receivedQuantity, distributedQuantity
+        );
+
+        boolean exists = items.stream().anyMatch(item ->
+                item.getMaterialCode().equals(replacement.getMaterialCode())
+        );
+
+        if (!exists) {
+            throw new IllegalArgumentException("Material nao pertence ao evento.");
+        }
+
+        items = items.stream()
+                .map(item -> item.getMaterialCode().equals(replacement.getMaterialCode())
+                        ? replacement : item)
+                .toList();
+
+        returnStatus = items.stream()
+                .allMatch(item -> item.getReturnQuantity() == 0)
+                ? ReturnStatus.SEM_MATERIAIS_A_DEVOLVER
+                : ReturnStatus.NAO_ENTREGUE;
+    }
+
     public void reopenReturn() {
         if (returnStatus != ReturnStatus.ENTREGUE) {
             throw new IllegalStateException(
@@ -100,5 +134,6 @@ public final class CourseEvent {
         return returnStatus;
     }
 }
+
 
 

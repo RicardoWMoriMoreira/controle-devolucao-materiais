@@ -97,4 +97,44 @@ public class EventPersistenceAdapter implements EventRepository {
 
         return updated == 1;
     }
+
+    @Override
+    @Transactional
+    public boolean correctIfUnchanged(CourseEvent original, CourseEvent corrected) {
+        CourseEventJpaEntity entity = entityManager.find(
+                CourseEventJpaEntity.class,
+                original.getNumber(),
+                jakarta.persistence.LockModeType.PESSIMISTIC_WRITE
+        );
+
+        if (entity == null) {
+            return false;
+        }
+
+        CourseEvent current = entity.toDomain();
+
+        if (!current.getCourseId().equals(original.getCourseId())
+                || current.getReturnStatus() != original.getReturnStatus()
+                || !quantitiesOf(current).equals(quantitiesOf(original))) {
+            return false;
+        }
+
+        entity.applyCorrection(corrected);
+        entityManager.flush();
+        return true;
+    }
+
+    private java.util.Map<String, java.util.List<Integer>> quantitiesOf(
+            CourseEvent event
+    ) {
+        return event.getItems().stream().collect(
+                java.util.stream.Collectors.toMap(
+                        item -> item.getMaterialCode(),
+                        item -> java.util.List.of(
+                                item.getReceivedQuantity(),
+                                item.getDistributedQuantity()
+                        )
+                )
+        );
+    }
 }
