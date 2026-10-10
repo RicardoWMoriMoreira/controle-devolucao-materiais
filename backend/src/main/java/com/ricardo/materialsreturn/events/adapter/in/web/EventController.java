@@ -15,15 +15,18 @@ public class EventController {
     private final RegisterEventUseCase registerUseCase;
     private final FindEventUseCase findUseCase;
     private final ListEventsUseCase listUseCase;
+    private final ConfirmEventReturnUseCase confirmUseCase;
 
     public EventController(
             RegisterEventUseCase registerUseCase,
             FindEventUseCase findUseCase,
-            ListEventsUseCase listUseCase
+            ListEventsUseCase listUseCase,
+            ConfirmEventReturnUseCase confirmUseCase
     ) {
         this.registerUseCase = registerUseCase;
         this.findUseCase = findUseCase;
         this.listUseCase = listUseCase;
+        this.confirmUseCase = confirmUseCase;
     }
 
     @PostMapping
@@ -60,5 +63,10 @@ public class EventController {
         return listUseCase.list(status).stream()
                 .map(EventResponse::from)
                 .toList();
+    }
+
+    @PostMapping("/{number}/return")
+    public EventResponse confirmReturn(@PathVariable String number) {
+        return EventResponse.from(confirmUseCase.confirm(number));
     }
 }

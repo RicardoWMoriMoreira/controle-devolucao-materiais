@@ -47,5 +47,28 @@ public class EventExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(
+        com.ricardo.materialsreturn.events.application.exception.EventNotFoundException.class
+    )
+    public ProblemDetail handleNotFound(
+        com.ricardo.materialsreturn.events.application.exception.EventNotFoundException exception
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND, exception.getMessage()
+        );
+        problem.setTitle("Evento nao encontrado");
+        return problem;
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ProblemDetail handleConflict(IllegalStateException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, exception.getMessage()
+        );
+        problem.setTitle("Conflito na devolucao");
+        return problem;
+    }
+
     public record FieldErrorResponse(String field, String message) {}
 }
+

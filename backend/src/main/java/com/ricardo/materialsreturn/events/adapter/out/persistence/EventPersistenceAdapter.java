@@ -67,4 +67,19 @@ public class EventPersistenceAdapter implements EventRepository {
                 .map(CourseEventJpaEntity::toDomain)
                 .toList();
     }
+
+    @Override
+    @Transactional
+    public boolean confirmReturnIfPending(String number) {
+        int updated = entityManager.createQuery(
+                "update CourseEventJpaEntity e " +
+                "set e.returnStatus = :delivered " +
+                "where e.number = :number and e.returnStatus = :pending"
+        ).setParameter("delivered", ReturnStatus.ENTREGUE)
+                .setParameter("pending", ReturnStatus.NAO_ENTREGUE)
+                .setParameter("number", number)
+                .executeUpdate();
+
+        return updated == 1;
+    }
 }

@@ -26,4 +26,11 @@ public class EventConfiguration {
     public ListEventsUseCase listEventsUseCase(EventRepository repository) {
         return new ListEventsService(repository);
     }
+
+    @Bean
+    public ConfirmEventReturnUseCase confirmEventReturnUseCase(
+            EventRepository repository
+    ) {
+        return new ConfirmEventReturnService(repository);
+    }
 }
