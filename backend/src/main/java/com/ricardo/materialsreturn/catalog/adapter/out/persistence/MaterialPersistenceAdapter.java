@@ -41,4 +41,16 @@ public class MaterialPersistenceAdapter implements MaterialRepository {
                 .map(MaterialJpaEntity::toDomain)
                 .toList();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<Material> findByCodes(java.util.Set<String> codes) {
+        if (codes.isEmpty()) {
+            return java.util.List.of();
+        }
+
+        return repository.findAllById(codes).stream()
+                .map(MaterialJpaEntity::toDomain)
+                .toList();
+    }
 }

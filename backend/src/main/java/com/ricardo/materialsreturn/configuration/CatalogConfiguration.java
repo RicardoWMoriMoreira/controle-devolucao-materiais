@@ -24,6 +24,13 @@ public class CatalogConfiguration {
     }
 
     @Bean
+    public FindMaterialsUseCase findMaterialsUseCase(
+            MaterialRepository repository
+    ) {
+        return new FindMaterialsService(repository);
+    }
+
+    @Bean
     public RegisterCourseUseCase registerCourseUseCase(
             CourseRepository courses,
             MaterialRepository materials
