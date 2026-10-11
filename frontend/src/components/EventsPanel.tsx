@@ -10,6 +10,7 @@ import type {
   ReturnStatus,
 } from '../services/events'
 import { confirmReturn, reopenReturn } from '../services/eventReturns'
+import { downloadEventReport } from '../services/reports'
 import './EventsPanel.css'
 
 type Props = {
@@ -36,6 +37,8 @@ export default function EventsPanel({ onSessionExpired }: Props) {
   const [changing, setChanging] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
+  const [downloading, setDownloading] = useState(false)
+  const downloadLock = useRef(false)
   const actionLock = useRef(false)
   const key = `${status}:${attempt}`
   const loading = result?.key !== key
@@ -70,6 +73,32 @@ export default function EventsPanel({ onSessionExpired }: Props) {
 
     return () => controller.abort()
   }, [status, key, onSessionExpired])
+
+  async function handleDownload() {
+    if (downloadLock.current) return
+
+    downloadLock.current = true
+    setDownloading(true)
+    setActionError('')
+
+    try {
+      await downloadEventReport(status)
+    } catch (cause) {
+      if (cause instanceof SessionExpiredError) {
+        onSessionExpired()
+        return
+      }
+
+      setActionError(
+        cause instanceof Error
+          ? cause.message
+          : 'Nao foi possivel baixar o relatorio.',
+      )
+    } finally {
+      downloadLock.current = false
+      setDownloading(false)
+    }
+  }
 
   async function handleReturn(event: CourseEvent) {
     if (actionLock.current || loading) return
@@ -146,6 +175,13 @@ export default function EventsPanel({ onSessionExpired }: Props) {
             onClick={() => setAttempt((value) => value + 1)}
           >
             Atualizar
+          </button>
+          <button
+            type="button"
+            disabled={downloading || loading || changing !== null}
+            onClick={handleDownload}
+          >
+            {downloading ? 'Gerando PDF...' : 'Baixar PDF'}
           </button>
         </div>
       </div>
@@ -232,4 +268,5 @@ export default function EventsPanel({ onSessionExpired }: Props) {
     </section>
   )
 }
+
 
