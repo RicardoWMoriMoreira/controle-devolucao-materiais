@@ -10,8 +10,8 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 final class PdfMaterialTable {
 
     private static final float FONT_SIZE = 9;
-    private static final float LEADING = 12;
-    private static final float PADDING = 8;
+    private static final float LEADING = 11;
+    private static final float PADDING = 3;
 
     private PdfMaterialTable() {
     }
@@ -38,7 +38,7 @@ final class PdfMaterialTable {
         List<String> headings = new ArrayList<>();
         headings.add("Quantidades");
         for (var material : materials) {
-            headings.add(material.code() + " - " + material.description());
+            headings.add(material.code() + " - " + ("MA.0037".equals(material.code()) ? "Kit estojo" : material.description()));
         }
         values.add(headings);
 
@@ -134,4 +134,7 @@ final class PdfMaterialTable {
         return row;
     }
 }
+
+
+
 

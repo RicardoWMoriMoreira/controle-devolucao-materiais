@@ -34,7 +34,7 @@ class EventReportPdfAdapterTest {
         try (var document = Loader.loadPDF(generator.generate(List.of(event)))) {
             assertEquals(1, document.getNumberOfPages());
             assertTrue(document.getPage(0).getMediaBox().getWidth()
-                    > document.getPage(0).getMediaBox().getHeight());
+                    < document.getPage(0).getMediaBox().getHeight());
 
             String text = new PDFTextStripper().getText(document);
 
@@ -83,6 +83,41 @@ class EventReportPdfAdapterTest {
             String text = stripper.getText(document);
             assertTrue(text.contains("Material D"));
             assertTrue(text.contains("Entregue"));
+        }
+    }
+
+    @Test
+    void shouldPlaceFiveCompactEventsOnFirstPage() throws Exception {
+        var events = java.util.stream.IntStream.rangeClosed(1, 6)
+                .mapToObj(index -> new EventReportData(
+                        "EVENT-" + index,
+                        "Curso",
+                        ReturnStatus.NAO_ENTREGUE,
+                        List.of(material("PR.0354", "Apostila"))
+                ))
+                .toList();
+
+        try (var document = Loader.loadPDF(generator.generate(events))) {
+            assertEquals(2, document.getNumberOfPages());
+
+            var stripper = new PDFTextStripper();
+            stripper.setStartPage(1);
+            stripper.setEndPage(1);
+            String firstPage = stripper.getText(document);
+
+            for (int index = 1; index <= 5; index++) {
+                assertTrue(firstPage.contains("EVENT-" + index));
+            }
+            assertFalse(firstPage.contains("EVENT-6"));
+
+            stripper.setStartPage(2);
+            stripper.setEndPage(2);
+            String secondPage = stripper.getText(document);
+
+            assertTrue(secondPage.contains("EVENT-6"));
+            for (int index = 1; index <= 5; index++) {
+                assertFalse(secondPage.contains("EVENT-" + index));
+            }
         }
     }
 }
