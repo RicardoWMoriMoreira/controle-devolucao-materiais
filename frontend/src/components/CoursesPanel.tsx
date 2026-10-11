@@ -1,0 +1,363 @@
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import {
+  listCourses,
+  listMaterials,
+  SessionExpiredError,
+} from '../services/events'
+import type { Course, Material } from '../services/events'
+import { registerCourse, deactivateCourse, reactivateCourse } from '../services/courseManagement'
+import CourseCompositionForm from './CourseCompositionForm'
+import './CoursesPanel.css'
+
+type Props = {
+  onSessionExpired: () => void
+}
+
+type Result = {
+  attempt: number
+  courses: Course[]
+  materials: Material[]
+  error: string
+}
+
+export default function CoursesPanel({ onSessionExpired }: Props) {
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<Result | null>(null)
+  const [name, setName] = useState('')
+  const [selectedCodes, setSelectedCodes] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [editing, setEditing] = useState<Course | null>(null)
+  const lock = useRef(false)
+  const loading = result?.attempt !== attempt
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    Promise.all([
+      listCourses(controller.signal),
+      listMaterials(controller.signal),
+    ])
+      .then(([courses, materials]) => {
+        if (!controller.signal.aborted) {
+          setResult({ attempt, courses, materials, error: '' })
+        }
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return
+
+        if (cause instanceof SessionExpiredError) {
+          onSessionExpired()
+          return
+        }
+
+        setResult({
+          attempt,
+          courses: [],
+          materials: [],
+          error: 'Não foi possível carregar os cursos e materiais. Tente novamente.',
+        })
+      })
+
+    return () => controller.abort()
+  }, [attempt, onSessionExpired])
+
+  const activeMaterials = result?.materials.filter(
+    (material) => material.active,
+  ) ?? []
+
+  const materialNames = new Map(
+    result?.materials.map((material) => [
+      material.code,
+      material.description,
+    ]) ?? [],
+  )
+
+  function toggleMaterial(code: string, checked: boolean) {
+    setSelectedCodes((current) => checked
+      ? [...new Set([...current, code])]
+      : current.filter((selected) => selected !== code),
+    )
+  }
+
+  async function handleReactivate(course: Course) {
+    if (lock.current || loading || editing !== null || course.active) return
+
+    lock.current = true
+    setSaving(true)
+    setError('')
+    setNotice('')
+
+    try {
+      await reactivateCourse(course.id)
+      setNotice(`Curso "${course.name}" reativado.`)
+      setAttempt((current) => current + 1)
+    } catch (cause) {
+      if (cause instanceof SessionExpiredError) {
+        onSessionExpired()
+        return
+      }
+
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Falha de comunicação. Atualize a lista antes de tentar novamente.',
+      )
+    } finally {
+      lock.current = false
+      setSaving(false)
+    }
+  }
+
+  async function handleDeactivate(course: Course) {
+    if (lock.current || loading || editing !== null || !course.active) return
+
+    lock.current = true
+    setSaving(true)
+    setError('')
+    setNotice('')
+
+    try {
+      await deactivateCourse(course.id)
+      setNotice(`Curso "${course.name}" inativado. Os eventos existentes foram preservados.`)
+      setAttempt((current) => current + 1)
+    } catch (cause) {
+      if (cause instanceof SessionExpiredError) {
+        onSessionExpired()
+        return
+      }
+
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Falha de comunicação. Atualize a lista antes de tentar novamente.',
+      )
+    } finally {
+      lock.current = false
+      setSaving(false)
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (lock.current || loading || result?.error) return
+
+    setError('')
+    setNotice('')
+
+    if (!name.trim()) {
+      setError('Informe o nome do curso.')
+      return
+    }
+
+    const activeCodes = new Set(
+      activeMaterials.map((material) => material.code),
+    )
+
+    if (selectedCodes.some((code) => !activeCodes.has(code))) {
+      setError('Há materiais selecionados que estão inativos. Revise a composição.')
+      return
+    }
+
+    lock.current = true
+    setSaving(true)
+
+    try {
+      const course = await registerCourse({
+        name: name.trim(),
+        materialCodes: selectedCodes,
+      })
+
+      setName('')
+      setSelectedCodes([])
+      setNotice(`Curso "${course.name}" cadastrado.`)
+      setAttempt((current) => current + 1)
+    } catch (cause) {
+      if (cause instanceof SessionExpiredError) {
+        onSessionExpired()
+        return
+      }
+
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Falha de comunicação. Consulte a lista antes de tentar novamente.',
+      )
+    } finally {
+      lock.current = false
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="courses-panel" aria-labelledby="courses-title">
+      <div className="courses-toolbar">
+        <div>
+          <h2 id="courses-title">Cursos</h2>
+          <p>Cadastre cursos e consulte sua composição de materiais.</p>
+        </div>
+        <button
+          type="button"
+          disabled={loading || saving || editing !== null}
+          onClick={() => setAttempt((current) => current + 1)}
+        >
+          Atualizar cursos e materiais
+        </button>
+      </div>
+
+      {notice && <p className="success-message" role="status">{notice}</p>}
+
+      {loading ? (
+        <p role="status">Carregando cursos e materiais...</p>
+      ) : result?.error ? (
+        <p className="error" role="alert">{result.error}</p>
+      ) : (
+        <>
+          {editing ? (
+            <CourseCompositionForm
+              key={editing.id}
+              course={editing}
+              materials={result?.materials ?? []}
+              onSessionExpired={onSessionExpired}
+              onCancel={() => setEditing(null)}
+              onSaved={(course) => {
+                setEditing(null)
+                setError('')
+                setNotice(`Composição do curso "${course.name}" atualizada.`)
+                setAttempt((current) => current + 1)
+              }}
+            />
+          ) : (
+          <form className="course-registration" onSubmit={handleSubmit}>
+            <fieldset disabled={saving}>
+              <legend>Cadastrar curso</legend>
+
+              <label htmlFor="course-name">Nome do curso</label>
+              <input
+                id="course-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+              />
+
+              <fieldset className="course-materials">
+                <legend>Materiais ativos para a composição</legend>
+
+                {activeMaterials.length === 0 ? (
+                  <p>Nenhum material ativo disponível.</p>
+                ) : activeMaterials.map((material) => (
+                  <label className="material-choice" key={material.code}>
+                    <input
+                      type="checkbox"
+                      checked={selectedCodes.includes(material.code)}
+                      onChange={(event) => {
+                        toggleMaterial(material.code, event.target.checked)
+                      }}
+                    />
+                    <span>
+                      <strong>{material.code}</strong>
+                      {' — '}
+                      {material.description}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <p>
+                {selectedCodes.length} material(is) selecionado(s).
+                {' '}É possível cadastrar um curso sem materiais e definir
+                sua composição posteriormente.
+              </p>
+
+              {error && <p className="error" role="alert">{error}</p>}
+
+              <button type="submit">
+                {saving ? 'Cadastrando...' : 'Cadastrar curso'}
+              </button>
+            </fieldset>
+          </form>
+          )}
+
+          {result?.courses.length === 0 ? (
+            <p>Nenhum curso cadastrado.</p>
+          ) : (
+            <div className="events-table-container">
+              <table className="events-table">
+                <caption>{result?.courses.length} curso(s) encontrado(s)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Curso</th>
+                    <th scope="col">Composição</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result?.courses.map((course) => (
+                    <tr key={course.id}>
+                      <th scope="row">{course.name}</th>
+                      <td>
+                        {course.materialCodes.length === 0 ? (
+                          'Sem materiais'
+                        ) : (
+                          <ul className="course-composition">
+                            {course.materialCodes.map((code) => (
+                              <li key={code}>
+                                <strong>{code}</strong>
+                                {' — '}
+                                {materialNames.get(code) ?? 'Descrição indisponível'}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </td>
+                      <td>{course.active ? 'Ativo' : 'Inativo'}</td>
+                      <td>
+                        {!course.active && (
+                          <button
+                            type="button"
+                            disabled={saving || editing !== null}
+                            aria-label={`Reativar curso ${course.name}`}
+                            onClick={() => handleReactivate(course)}
+                          >
+                            Reativar curso
+                          </button>
+                        )}
+                        {course.active && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={saving || editing !== null}
+                              aria-label={`Editar composição do curso ${course.name}`}
+                              onClick={() => {
+                                setError('')
+                                setNotice('')
+                                setEditing(course)
+                              }}
+                            >
+                              Editar composição
+                            </button>
+                            <button
+                              type="button"
+                              disabled={saving || editing !== null}
+                              aria-label={`Inativar curso ${course.name}`}
+                              onClick={() => handleDeactivate(course)}
+                            >
+                              Inativar curso
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  )
+}

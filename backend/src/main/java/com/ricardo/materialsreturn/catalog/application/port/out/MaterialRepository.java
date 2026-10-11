@@ -18,5 +18,7 @@ public interface MaterialRepository {
     Optional<Material> findByCode(String code);
 
     boolean deactivateIfActive(String code);
+
+    boolean reactivateIfInactive(String code);
     List<Material> findByActive(boolean active);
 }

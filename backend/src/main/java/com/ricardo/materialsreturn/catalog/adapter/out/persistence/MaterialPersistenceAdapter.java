@@ -75,6 +75,17 @@ public class MaterialPersistenceAdapter implements MaterialRepository {
     }
 
     @Override
+    @Transactional
+    public boolean reactivateIfInactive(String code) {
+        return entityManager.createQuery(
+                "update MaterialJpaEntity m set m.active = true " +
+                "where m.code = :code and m.active = false"
+        )
+                .setParameter("code", code)
+                .executeUpdate() == 1;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<Material> findByActive(boolean active) {
         return entityManager.createQuery(

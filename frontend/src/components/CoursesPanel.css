@@ -1,0 +1,79 @@
+﻿.courses-panel {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #dbe4ee;
+}
+
+.courses-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.courses-toolbar h2 {
+  margin-top: 0;
+}
+
+.courses-toolbar button {
+  width: auto;
+  margin-top: 0;
+}
+
+.course-registration {
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.course-registration > fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.course-registration legend {
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+
+.course-registration label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.course-materials {
+  min-width: 0;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.course-materials .material-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.course-materials .material-choice input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  padding: 0;
+}
+
+.course-composition {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}

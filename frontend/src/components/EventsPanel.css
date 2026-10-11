@@ -135,3 +135,16 @@
   color: #065f46;
   line-height: 1.5;
 }
+
+.events-table .correction-action {
+  display: block;
+  width: auto;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.search-note {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.5;
+}

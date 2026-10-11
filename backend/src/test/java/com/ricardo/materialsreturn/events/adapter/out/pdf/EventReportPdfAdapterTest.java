@@ -4,7 +4,9 @@ import com.ricardo.materialsreturn.events.application.report.EventReportData;
 import com.ricardo.materialsreturn.events.application.report.EventReportData.MaterialReportData;
 import com.ricardo.materialsreturn.events.domain.ReturnStatus;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 
@@ -19,13 +21,13 @@ class EventReportPdfAdapterTest {
     }
 
     @Test
-    void shouldGenerateReadablePdfWithEventAndMaterials() throws Exception {
+    void shouldGenerateReadableLandscapeA4Report() throws Exception {
         var event = new EventReportData(
                 "267777",
-                "Brigada de inc\u00eandio",
+                "Brigada de incêndio",
                 ReturnStatus.NAO_ENTREGUE,
                 List.of(
-                        material("PR.0354", "Combate a inc\u00eandio"),
+                        material("PR.0354", "Combate a incêndio"),
                         material("SN.0201", "Primeiros socorros"),
                         material("MA.0037", "Estojo completo")
                 )
@@ -33,21 +35,24 @@ class EventReportPdfAdapterTest {
 
         try (var document = Loader.loadPDF(generator.generate(List.of(event)))) {
             assertEquals(1, document.getNumberOfPages());
-            assertTrue(document.getPage(0).getMediaBox().getWidth()
-                    < document.getPage(0).getMediaBox().getHeight());
+
+            var size = document.getPage(0).getMediaBox();
+            assertEquals(PDRectangle.A4.getHeight(), size.getWidth(), 0.1f);
+            assertEquals(PDRectangle.A4.getWidth(), size.getHeight(), 0.1f);
 
             String text = new PDFTextStripper().getText(document);
 
-            assertTrue(text.contains("267777"));
-            assertTrue(text.contains("Brigada de inc\u00eandio"));
-            assertTrue(text.contains("N\u00e3o entregue"));
-            assertTrue(text.contains("PR.0354"));
-            assertTrue(text.contains("SN.0201"));
-            assertTrue(text.contains("MA.0037"));
-            assertTrue(text.contains("A devolver"));
-            assertTrue(text.contains("20"));
-            assertTrue(text.contains("11"));
-            assertTrue(text.contains("9"));
+            for (String expected : List.of(
+                    "267777", "Brigada de incêndio", "Não entregue",
+                    "Combate a incêndio", "Primeiros socorros", "Estojo completo",
+                    "Recebido", "Entregue aos alunos", "A devolver", "Status"
+            )) {
+                assertTrue(text.contains(expected), "Texto ausente: " + expected);
+            }
+
+            assertTrue(text.matches("(?s).*\\b20\\b.*"));
+            assertTrue(text.matches("(?s).*\\b11\\b.*"));
+            assertTrue(text.matches("(?s).*\\b9\\b.*"));
         }
     }
 
@@ -62,7 +67,7 @@ class EventReportPdfAdapterTest {
     }
 
     @Test
-    void shouldSplitFourMaterialsAcrossTwoPages() throws Exception {
+    void shouldKeepFourMaterialsOnOnePage() throws Exception {
         var event = new EventReportData(
                 "267778", "Curso", ReturnStatus.ENTREGUE,
                 List.of(
@@ -74,21 +79,21 @@ class EventReportPdfAdapterTest {
         );
 
         try (var document = Loader.loadPDF(generator.generate(List.of(event)))) {
-            assertEquals(2, document.getNumberOfPages());
+            assertEquals(1, document.getNumberOfPages());
 
-            var stripper = new PDFTextStripper();
-            stripper.setStartPage(2);
-            stripper.setEndPage(2);
-
-            String text = stripper.getText(document);
-            assertTrue(text.contains("Material D"));
+            String text = new PDFTextStripper().getText(document);
+            assertTrue(text.contains("267778"));
             assertTrue(text.contains("Entregue"));
+
+            for (String name : List.of("Material A", "Material B", "Material C", "Material D")) {
+                assertTrue(text.contains(name), "Material ausente: " + name);
+            }
         }
     }
 
     @Test
-    void shouldPlaceFiveCompactEventsOnFirstPage() throws Exception {
-        var events = java.util.stream.IntStream.rangeClosed(1, 6)
+    void shouldKeepSixCompactEventsOnOnePage() throws Exception {
+        var events = IntStream.rangeClosed(1, 6)
                 .mapToObj(index -> new EventReportData(
                         "EVENT-" + index,
                         "Curso",
@@ -98,26 +103,75 @@ class EventReportPdfAdapterTest {
                 .toList();
 
         try (var document = Loader.loadPDF(generator.generate(events))) {
-            assertEquals(2, document.getNumberOfPages());
+            assertEquals(1, document.getNumberOfPages());
 
-            var stripper = new PDFTextStripper();
-            stripper.setStartPage(1);
-            stripper.setEndPage(1);
-            String firstPage = stripper.getText(document);
-
-            for (int index = 1; index <= 5; index++) {
-                assertTrue(firstPage.contains("EVENT-" + index));
+            String text = new PDFTextStripper().getText(document);
+            for (int index = 1; index <= 6; index++) {
+                assertTrue(text.contains("EVENT-" + index));
             }
-            assertFalse(firstPage.contains("EVENT-6"));
+        }
+    }
 
-            stripper.setStartPage(2);
-            stripper.setEndPage(2);
-            String secondPage = stripper.getText(document);
+    @Test
+    void shouldPaginateLargeEventWithoutLosingOrDuplicatingMaterials() throws Exception {
+        var materials = IntStream.rangeClosed(1, 60)
+                .mapToObj(index -> material(
+                        "M-" + index,
+                        String.format("ITEM-%03d-FIM", index)
+                ))
+                .toList();
 
-            assertTrue(secondPage.contains("EVENT-6"));
-            for (int index = 1; index <= 5; index++) {
-                assertFalse(secondPage.contains("EVENT-" + index));
+        var event = new EventReportData(
+                "EVENTO-LONGO", "Curso de teste", ReturnStatus.NAO_ENTREGUE, materials
+        );
+
+        try (var document = Loader.loadPDF(generator.generate(List.of(event)))) {
+            assertTrue(document.getNumberOfPages() > 1);
+
+            String fullText = new PDFTextStripper().getText(document);
+
+            for (var item : materials) {
+                String name = item.description();
+                int first = fullText.indexOf(name);
+                assertTrue(first >= 0, "Material ausente: " + name);
+                assertEquals(-1, fullText.indexOf(name, first + name.length()),
+                        "Material duplicado: " + name);
             }
+
+            for (int page = 1; page <= document.getNumberOfPages(); page++) {
+                var stripper = new PDFTextStripper();
+                stripper.setStartPage(page);
+                stripper.setEndPage(page);
+
+                String text = stripper.getText(document);
+                assertTrue(text.contains("EVENTO-LONGO"), "Identificação ausente. Texto extraído: " + text);
+                assertTrue(text.contains("Curso de teste"), "Curso ausente. Texto extraído: " + text);
+                assertTrue(text.contains("Não entregue"), "Status ausente. Texto extraído: " + text);
+                assertTrue(text.contains("Recebido"), "Cabeçalho ausente. Texto extraído: " + text);
+                assertTrue(text.contains("A devolver"), "Cabeçalho ausente. Texto extraído: " + text);
+                assertTrue(text.contains(
+                        "Página " + page + " de " + document.getNumberOfPages()
+                ));
+            }
+        }
+    }
+
+    @Test
+    void shouldDisplayNoMaterialsToReturnStatus() throws Exception {
+        var event = new EventReportData(
+                "EVENTO-ZERO",
+                "Curso",
+                ReturnStatus.SEM_MATERIAIS_A_DEVOLVER,
+                List.of(new MaterialReportData("A", "Apostila", 20, 20, 0))
+        );
+
+        try (var document = Loader.loadPDF(generator.generate(List.of(event)))) {
+            String text = new PDFTextStripper().getText(document)
+                    .replaceAll("\\s+", " ");
+
+            assertTrue(text.contains("Sem materiais a devolver"), "Status ausente. Texto extraído: " + text);
+            assertTrue(text.contains("EVENTO-ZERO"));
+            assertTrue(text.matches("(?s).*\\b0\\b.*"));
         }
     }
 }

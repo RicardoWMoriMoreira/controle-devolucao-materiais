@@ -16,5 +16,7 @@ public interface CourseRepository {
     boolean updateCompositionIfUnchanged(Course original, Course updated);
 
     boolean deactivateIfActive(UUID id);
+
+    boolean reactivateIfInactive(UUID id);
     List<Course> findByActive(boolean active);
 }

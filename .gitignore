@@ -2,3 +2,5 @@ backend/target/
 backend.zip
 *.bak
 .env
+/.clj-kondo/
+/.lsp/

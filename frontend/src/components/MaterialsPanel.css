@@ -1,0 +1,60 @@
+﻿.materials-panel {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #dbe4ee;
+}
+
+.material-form {
+  margin: 24px 0;
+}
+
+.material-form fieldset {
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.material-form legend {
+  font-weight: 700;
+}
+
+.material-form label {
+  display: block;
+  margin: 12px 0 8px;
+}
+
+.materials-panel select {
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #1e293b;
+  font: inherit;
+}
+
+.material-form select {
+  width: 100%;
+}
+
+.materials-panel select:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+.materials-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.materials-controls button,
+.materials-panel .events-table button {
+  width: auto;
+  margin: 0;
+  padding: 10px 14px;
+}

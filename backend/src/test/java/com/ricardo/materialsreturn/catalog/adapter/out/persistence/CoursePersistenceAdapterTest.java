@@ -21,6 +21,42 @@ import static org.junit.jupiter.api.Assertions.*;
 @Transactional
 class CoursePersistenceAdapterTest {
 
+    @Test
+    void shouldReactivatePreservingCourseData() {
+        String code = "IT-" + UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+
+        materials.save(new Material(code, "Apostila", MaterialType.APOSTILA));
+        courses.save(new Course(id, "Curso para reativacao", List.of(code)));
+        entityManager.clear();
+
+        assertTrue(courses.deactivateIfActive(id));
+        entityManager.clear();
+
+        assertFalse(courses.findById(id).orElseThrow().isActive());
+
+        assertTrue(courses.reactivateIfInactive(id));
+        entityManager.clear();
+
+        var restored = courses.findById(id).orElseThrow();
+        assertEquals(id, restored.getId());
+        assertEquals("Curso para reativacao", restored.getName());
+        assertEquals(List.of(code), restored.getMaterialCodes());
+        assertTrue(restored.isActive());
+
+        assertTrue(courses.findByActive(true).stream()
+                .anyMatch(course -> course.getId().equals(id)));
+        assertFalse(courses.findByActive(false).stream()
+                .anyMatch(course -> course.getId().equals(id)));
+
+        assertFalse(courses.reactivateIfInactive(id));
+    }
+
+    @Test
+    void shouldReturnFalseWhenReactivatingMissingCourse() {
+        assertFalse(courses.reactivateIfInactive(UUID.randomUUID()));
+    }
+
     @Autowired
     private CourseRepository courses;
 

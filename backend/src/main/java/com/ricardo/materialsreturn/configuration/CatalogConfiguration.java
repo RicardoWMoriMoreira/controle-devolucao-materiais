@@ -10,6 +10,13 @@ import org.springframework.context.annotation.Configuration;
 public class CatalogConfiguration {
 
     @Bean
+    public ReactivateCourseUseCase reactivateCourseUseCase(
+            CourseRepository repository
+    ) {
+        return new ReactivateCourseService(repository);
+    }
+
+    @Bean
     public RegisterMaterialUseCase registerMaterialUseCase(
             MaterialRepository repository
     ) {

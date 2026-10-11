@@ -1,6 +1,7 @@
 package com.ricardo.materialsreturn.catalog.adapter.in.web;
 
 import com.ricardo.materialsreturn.catalog.application.port.in.DeactivateMaterialUseCase;
+import com.ricardo.materialsreturn.catalog.application.port.in.ReactivateMaterialUseCase;
 import com.ricardo.materialsreturn.catalog.application.port.in.ListMaterialsUseCase;
 import com.ricardo.materialsreturn.catalog.application.port.in.RegisterMaterialUseCase;
 import com.ricardo.materialsreturn.catalog.domain.Material;
@@ -17,15 +18,18 @@ public class MaterialController {
     private final RegisterMaterialUseCase registerUseCase;
     private final ListMaterialsUseCase listUseCase;
     private final DeactivateMaterialUseCase deactivateUseCase;
+    private final ReactivateMaterialUseCase reactivateUseCase;
 
     public MaterialController(
             RegisterMaterialUseCase registerUseCase,
             ListMaterialsUseCase listUseCase,
-            DeactivateMaterialUseCase deactivateUseCase
+            DeactivateMaterialUseCase deactivateUseCase,
+            ReactivateMaterialUseCase reactivateUseCase
     ) {
         this.registerUseCase = registerUseCase;
         this.listUseCase = listUseCase;
         this.deactivateUseCase = deactivateUseCase;
+        this.reactivateUseCase = reactivateUseCase;
     }
 
     @PostMapping
@@ -46,6 +50,12 @@ public class MaterialController {
         return listUseCase.list(active).stream()
                 .map(MaterialResponse::from)
                 .toList();
+    }
+
+    @PostMapping("/{code}/reactivate")
+    public ResponseEntity<Void> reactivate(@PathVariable String code) {
+        reactivateUseCase.reactivate(code);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{code}/deactivate")

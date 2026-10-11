@@ -1,8 +1,10 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { getCurrentUser, login, logout } from './services/auth'
 import type { CurrentUser } from './services/auth'
 import EventsPanel from './components/EventsPanel'
+import MaterialsPanel from './components/MaterialsPanel'
+import CoursesPanel from './components/CoursesPanel'
 import './App.css'
 
 function App() {
@@ -91,6 +93,8 @@ function App() {
           <>
             <p>Bem-vindo, <strong>{user.username}</strong>.</p>
             <EventsPanel onSessionExpired={handleSessionExpired} />
+            <MaterialsPanel onSessionExpired={handleSessionExpired} />
+            <CoursesPanel onSessionExpired={handleSessionExpired} />
             {error && <p className="error" role="alert">{error}</p>}
             <button onClick={handleLogout} disabled={busy}>
               {busy ? 'Saindo...' : 'Sair'}

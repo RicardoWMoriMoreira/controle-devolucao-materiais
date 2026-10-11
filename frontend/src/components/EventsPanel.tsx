@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   listCourses,
   listEvents,
@@ -11,6 +11,8 @@ import type {
 } from '../services/events'
 import { confirmReturn, reopenReturn } from '../services/eventReturns'
 import { downloadEventReport } from '../services/reports'
+import EventRegistrationForm from './EventRegistrationForm'
+import EventCorrectionForm from './EventCorrectionForm'
 import './EventsPanel.css'
 
 type Props = {
@@ -33,8 +35,13 @@ const statusLabels: Record<ReturnStatus, string> = {
 export default function EventsPanel({ onSessionExpired }: Props) {
   const [status, setStatus] = useState<ReturnStatus | ''>('')
   const [attempt, setAttempt] = useState(0)
+  const [numberSearch, setNumberSearch] = useState('')
   const [result, setResult] = useState<Result | null>(null)
   const [changing, setChanging] = useState<string | null>(null)
+  const [editing, setEditing] = useState<{
+    event: CourseEvent
+    materialCode: string
+  } | null>(null)
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
   const [downloading, setDownloading] = useState(false)
@@ -101,7 +108,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
   }
 
   async function handleReturn(event: CourseEvent) {
-    if (actionLock.current || loading) return
+    if (actionLock.current || loading || editing !== null) return
     if (event.returnStatus === 'SEM_MATERIAIS_A_DEVOLVER') return
 
     actionLock.current = true
@@ -141,6 +148,11 @@ export default function EventsPanel({ onSessionExpired }: Props) {
     }
   }
 
+  const searchedNumber = numberSearch.trim().toLowerCase()
+  const visibleEvents = (result?.events ?? []).filter((event) =>
+    event.number.toLowerCase().includes(searchedNumber),
+  )
+
   const courseNames = new Map(
     result?.courses.map((course) => [course.id, course.name]) ?? [],
   )
@@ -154,9 +166,28 @@ export default function EventsPanel({ onSessionExpired }: Props) {
         </div>
 
         <div className="events-controls">
+          <label htmlFor="number-search">Pesquisar número do evento</label>
+          <input
+            id="number-search"
+            type="search"
+            placeholder="Ex.: 267778"
+            value={numberSearch}
+            disabled={changing !== null || editing !== null}
+            onChange={(event) => setNumberSearch(event.target.value)}
+          />
+          {numberSearch && (
+            <button
+              type="button"
+              disabled={changing !== null || editing !== null}
+              onClick={() => setNumberSearch('')}
+            >
+              Limpar pesquisa
+            </button>
+          )}
+
           <label htmlFor="status-filter">Status da devolução</label>
           <select
-            id="status-filter" disabled={changing !== null}
+            id="status-filter" disabled={(changing !== null || editing !== null)}
             value={status}
             onChange={(event) => {
               setStatus(event.target.value as ReturnStatus | '')
@@ -171,20 +202,54 @@ export default function EventsPanel({ onSessionExpired }: Props) {
           </select>
           <button
             type="button"
-            disabled={loading || changing !== null}
+            disabled={loading || (changing !== null || editing !== null)}
             onClick={() => setAttempt((value) => value + 1)}
           >
             Atualizar
           </button>
           <button
             type="button"
-            disabled={downloading || loading || changing !== null}
+            disabled={downloading || loading || (changing !== null || editing !== null)}
             onClick={handleDownload}
           >
-            {downloading ? 'Gerando PDF...' : 'Baixar PDF'}
+            {downloading ? 'Gerando PDF...' : 'Baixar PDF por status'}
           </button>
         </div>
       </div>
+
+      {!loading && result && !result.error && changing === null && editing === null && (
+        <EventRegistrationForm
+          courses={result.courses}
+          onSessionExpired={onSessionExpired}
+          onRegistered={(event) => {
+            setActionError('')
+            setNotice(`Evento ${event.number} cadastrado. A lista respeita o filtro selecionado.`)
+            setAttempt((value) => value + 1)
+          }}
+        />
+      )}
+
+      {searchedNumber && (
+        <p className="search-note">
+          A pesquisa por número filtra a tabela. O PDF considera somente o status selecionado.
+        </p>
+      )}
+
+      {editing && (
+        <EventCorrectionForm
+          key={`${editing.event.number}:${editing.materialCode}`}
+          event={editing.event}
+          materialCode={editing.materialCode}
+          onSessionExpired={onSessionExpired}
+          onCancel={() => setEditing(null)}
+          onSaved={(updated) => {
+            setEditing(null)
+            setActionError('')
+            setNotice(`Quantidades corrigidas no evento ${updated.number}. A lista respeita o filtro selecionado.`)
+            setAttempt((value) => value + 1)
+          }}
+        />
+      )}
 
       {actionError && <p className="error" role="alert">{actionError}</p>}
       {notice && <p className="success-message" role="status">{notice}</p>}
@@ -193,13 +258,13 @@ export default function EventsPanel({ onSessionExpired }: Props) {
         <p role="status">Carregando eventos...</p>
       ) : result?.error ? (
         <p className="error" role="alert">{result.error}</p>
-      ) : result?.events.length === 0 ? (
-        <p role="status">Nenhum evento encontrado para este filtro.</p>
+      ) : visibleEvents.length === 0 ? (
+        <p role="status">Nenhum evento encontrado para o número e o status informados.</p>
       ) : (
         <div className="events-table-container">
           <table className="events-table">
             <caption>
-              {result?.events.length} evento(s) encontrado(s)
+              {visibleEvents.length} evento(s) encontrado(s)
             </caption>
             <thead>
               <tr>
@@ -212,7 +277,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
                 <th scope="col">Status</th>
               </tr>
             </thead>
-            {result?.events.map((event) => (
+            {visibleEvents.map((event) => (
               <tbody key={event.number}>
                 {event.items.map((item, index) => (
                   <tr key={item.materialCode}>
@@ -226,7 +291,27 @@ export default function EventsPanel({ onSessionExpired }: Props) {
                         </td>
                       </>
                     )}
-                    <td>{item.materialCode}</td>
+                    <td>
+                      {item.materialCode}
+                      {event.returnStatus !== 'ENTREGUE' && (
+                        <button
+                          type="button"
+                          className="correction-action"
+                          disabled={loading || changing !== null || editing !== null}
+                          aria-label={`Corrigir quantidades de ${item.materialCode} do evento ${event.number}`}
+                          onClick={() => {
+                            setActionError('')
+                            setNotice('')
+                            setEditing({
+                              event,
+                              materialCode: item.materialCode,
+                            })
+                          }}
+                        >
+                          Corrigir quantidades
+                        </button>
+                      )}
+                    </td>
                     <td className="quantity">{item.receivedQuantity}</td>
                     <td className="quantity">{item.distributedQuantity}</td>
                     <td className="quantity return-quantity">
@@ -241,7 +326,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
                           <button
                             type="button"
                             className="return-action"
-                            disabled={loading || changing !== null}
+                            disabled={loading || (changing !== null || editing !== null)}
                             aria-label={`${
                               event.returnStatus === 'ENTREGUE'
                                 ? 'Reabrir devolução'
@@ -268,5 +353,3 @@ export default function EventsPanel({ onSessionExpired }: Props) {
     </section>
   )
 }
-
-

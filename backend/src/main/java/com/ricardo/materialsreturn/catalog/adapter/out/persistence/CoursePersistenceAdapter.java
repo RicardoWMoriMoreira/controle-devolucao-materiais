@@ -86,6 +86,17 @@ public class CoursePersistenceAdapter implements CourseRepository {
     }
 
     @Override
+    @Transactional
+    public boolean reactivateIfInactive(UUID id) {
+        return entityManager.createQuery(
+                "update CourseJpaEntity c set c.active = true " +
+                "where c.id = :id and c.active = false"
+        )
+                .setParameter("id", id)
+                .executeUpdate() == 1;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<Course> findByActive(boolean active) {
         return entityManager.createQuery(

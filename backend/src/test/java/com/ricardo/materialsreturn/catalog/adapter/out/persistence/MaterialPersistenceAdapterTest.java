@@ -53,6 +53,39 @@ class MaterialPersistenceAdapterTest {
     }
 
     @Test
+    void shouldReactivatePreservingDataAndUpdatingFilters() {
+        String code = "IT-" + UUID.randomUUID();
+        materials.save(new Material(
+                code, "Material para reativacao", MaterialType.KIT_ESTOJO
+        ));
+
+        assertTrue(materials.deactivateIfActive(code));
+        entityManager.clear();
+        assertFalse(materials.findByCode(code).orElseThrow().isActive());
+
+        assertTrue(materials.reactivateIfInactive(code));
+        entityManager.clear();
+
+        var restored = materials.findByCode(code).orElseThrow();
+        assertTrue(restored.isActive());
+        assertEquals(code, restored.getCode());
+        assertEquals("Material para reativacao", restored.getDescription());
+        assertEquals(MaterialType.KIT_ESTOJO, restored.getType());
+
+        assertTrue(materials.findByActive(true).stream()
+                .anyMatch(material -> material.getCode().equals(code)));
+        assertFalse(materials.findByActive(false).stream()
+                .anyMatch(material -> material.getCode().equals(code)));
+
+        assertFalse(materials.reactivateIfInactive(code));
+    }
+
+    @Test
+    void shouldReturnFalseWhenReactivatingMissingMaterial() {
+        assertFalse(materials.reactivateIfInactive("MISSING-" + UUID.randomUUID()));
+    }
+
+    @Test
     void shouldReturnFalseWhenDeactivatingMissingMaterial() {
         assertFalse(materials.deactivateIfActive("MISSING-" + UUID.randomUUID()));
     }

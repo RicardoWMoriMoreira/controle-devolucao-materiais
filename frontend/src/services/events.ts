@@ -1,4 +1,4 @@
-﻿export type ReturnStatus =
+export type ReturnStatus =
   | 'NAO_ENTREGUE'
   | 'ENTREGUE'
   | 'SEM_MATERIAIS_A_DEVOLVER'
@@ -65,4 +65,15 @@ export function listEvents(
 
 export function listCourses(signal?: AbortSignal): Promise<Course[]> {
   return getJson<Course[]>('/courses', signal)
+}
+
+export type Material = {
+  code: string
+  description: string
+  type: string
+  active: boolean
+}
+
+export function listMaterials(signal?: AbortSignal): Promise<Material[]> {
+  return getJson<Material[]>('/materials', signal)
 }
