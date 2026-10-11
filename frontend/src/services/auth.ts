@@ -8,7 +8,7 @@ type CsrfToken = {
   token: string
 }
 
-async function getCsrf(): Promise<CsrfToken> {
+export async function getCsrf(): Promise<CsrfToken> {
   const response = await fetch('/api/auth/csrf', {
     credentials: 'include',
     cache: 'no-store',
@@ -92,3 +92,4 @@ export async function logout(): Promise<void> {
     throw new Error('Nao foi possivel encerrar a sessao.')
   }
 }
+

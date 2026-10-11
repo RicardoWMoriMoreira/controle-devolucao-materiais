@@ -1,7 +1,8 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { getCurrentUser, login, logout } from './services/auth'
 import type { CurrentUser } from './services/auth'
+import EventsPanel from './components/EventsPanel'
 import './App.css'
 
 function App() {
@@ -11,6 +12,12 @@ function App() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+
+  const handleSessionExpired = useCallback(() => {
+    setUser(null)
+    setPassword('')
+    setError('Sua sessao expirou. Entre novamente.')
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -74,7 +81,7 @@ function App() {
 
   return (
     <main className="auth-page">
-      <section className="auth-card" aria-labelledby="page-title">
+      <section className={user ? "auth-card dashboard-card" : "auth-card"} aria-labelledby="page-title">
         <span className="brand">Controle de materiais</span>
         <h1 id="page-title">Devolucao de materiais</h1>
 
@@ -83,7 +90,7 @@ function App() {
         ) : user ? (
           <>
             <p>Bem-vindo, <strong>{user.username}</strong>.</p>
-            <p>Voce esta conectado ao sistema.</p>
+            <EventsPanel onSessionExpired={handleSessionExpired} />
             {error && <p className="error" role="alert">{error}</p>}
             <button onClick={handleLogout} disabled={busy}>
               {busy ? 'Saindo...' : 'Sair'}
@@ -130,3 +137,4 @@ function App() {
 }
 
 export default App
+

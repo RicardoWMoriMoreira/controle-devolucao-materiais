@@ -1,0 +1,137 @@
+﻿.auth-card.dashboard-card {
+  max-width: 1200px;
+}
+
+.events-panel {
+  margin-top: 32px;
+  border-top: 1px solid #dbe4ee;
+  padding-top: 24px;
+}
+
+.events-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.events-toolbar h2 {
+  margin: 0;
+}
+
+.events-toolbar p {
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.events-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.events-controls select {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #1e293b;
+  font: inherit;
+}
+
+.events-controls select:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+.events-table-container {
+  overflow-x: auto;
+}
+
+.events-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.events-table caption {
+  text-align: left;
+  color: #64748b;
+  padding-bottom: 12px;
+}
+
+.events-table th,
+.events-table td {
+  padding: 14px 12px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+
+.events-table thead {
+  background: #f1f5f9;
+}
+
+.events-table tbody + tbody {
+  border-top: 2px solid #cbd5e1;
+}
+
+.events-table .quantity {
+  text-align: center;
+}
+
+.return-quantity {
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-badge.NAO_ENTREGUE {
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.status-badge.ENTREGUE {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.status-badge.SEM_MATERIAIS_A_DEVOLVER {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+@media (max-width: 600px) {
+  .auth-card.dashboard-card {
+    padding: 20px;
+  }
+
+  .events-controls {
+    width: 100%;
+  }
+}
+
+.events-table .return-action {
+  display: block;
+  width: auto;
+  min-width: 160px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.success-message {
+  padding: 12px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #065f46;
+  line-height: 1.5;
+}
