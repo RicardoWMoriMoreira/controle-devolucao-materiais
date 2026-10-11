@@ -1,4 +1,4 @@
-﻿# API — Controle de Devolução de Materiais
+# API — Controle de Devolução de Materiais
 
 Base local: http://localhost:8080
 
@@ -63,6 +63,7 @@ As rotas de negócio exigem autenticação.
 | POST | /materials | code, description, type | 201: Material |
 | GET | /materials | active opcional | 200: Material[] |
 | POST | /materials/{code}/deactivate | Sem corpo | 204 |
+| POST | /materials/{code}/reactivate | Sem corpo | 204 |
 
 Tipos: APOSTILA e KIT_ESTOJO.
 
@@ -93,7 +94,10 @@ Regras:
 - Código único; duplicidade retorna 409.
 - Novos materiais são ativos.
 - Inativação preserva o histórico; repetição retorna 409.
-- Material inexistente na inativação retorna 404.
+- Material inexistente na inativação ou reativação retorna 404.
+- Reativação preserva código, descrição e tipo.
+- Reativar material já ativo retorna 409.
+- Mudança concorrente detectada na inativação ou reativação retorna 409.
 
 Filtros:
 - /materials: todos.
@@ -108,6 +112,7 @@ Filtros:
 | GET | /courses | active opcional | 200: Course[] |
 | PUT | /courses/{id}/composition | materialCodes | 200: Course |
 | POST | /courses/{id}/deactivate | Sem corpo | 204 |
+| POST | /courses/{id}/reactivate | Sem corpo | 204 |
 
 Cadastro:
 
@@ -143,8 +148,15 @@ Regras:
 - PUT substitui a composição completa.
 - Alterar a composição não modifica os itens de eventos anteriores.
 - Inativação preserva o histórico; repetição retorna 409.
-- Curso inexistente na alteração ou inativação retorna 404.
+- Curso inexistente na alteração, inativação ou reativação retorna 404.
+- Reativação preserva identificador, nome e composição.
+- Reativar curso já ativo retorna 409.
+- Mudança concorrente detectada na inativação ou reativação retorna 409.
+- Reativar um curso não reativa seus materiais.
+- O cadastro de eventos continua exigindo materiais ativos na composição.
 - Conflito detectado na alteração da composição retorna 409.
+- A comparação de concorrência usa o estado carregado durante a requisição.
+  O contrato não recebe uma versão da composição aberta no formulário.
 
 Filtros:
 - /courses: todos.
@@ -242,8 +254,16 @@ Resposta:
 - Aceita os mesmos valores de status da listagem de eventos.
 - Consulta vazia gera um PDF com mensagem de ausência de eventos.
 - O relatório preserva a consulta de eventos históricos.
-- Até cinco blocos por página, conforme o espaço disponível.
-- Mais de três materiais exigem blocos de continuação.
+- Formato A4 em orientação paisagem.
+- Tabela com evento, curso, descrição do material, recebido,
+  entregue aos alunos, a devolver e status.
+- Status: Não entregue em vermelho, Entregue em verde e
+  Sem materiais a devolver em azul.
+- Paginação conforme a altura das linhas e o espaço disponível.
+- Eventos grandes podem continuar em outras páginas, repetindo sua identificação.
+- Cabeçalho da tabela e numeração de páginas aparecem nas páginas do relatório.
+- A pesquisa por número na interface filtra apenas a tabela de eventos.
+  O PDF considera somente o filtro por status enviado à API.
 
 ## Erros e tratamento no frontend
 
@@ -277,9 +297,15 @@ Não usar o texto da mensagem como identificador de uma regra.
 
 Usar credentials: "include" nas chamadas fetch para preservar a sessão.
 
-A configuração enviada não define acesso CORS para outra origem.
-Para desenvolvimento do frontend, usar um proxy para a API ou configurar
-explicitamente as origens permitidas antes da integração.
+No desenvolvimento, o frontend usa http://localhost:5173 e chama /api.
+O proxy do Vite encaminha as chamadas para http://localhost:8080,
+removendo o prefixo /api.
+
+Exemplo: /api/courses no frontend corresponde a /courses no backend.
+
+Esse proxy é uma configuração de desenvolvimento. Na implantação,
+é necessário configurar o encaminhamento de /api para o backend
+ou definir outra estratégia de integração entre as origens.
 
 Enviar o cabeçalho CSRF usando o nome retornado por /auth/csrf.
 Não tentar ler JSESSIONID pelo JavaScript: o cookie é HttpOnly.
