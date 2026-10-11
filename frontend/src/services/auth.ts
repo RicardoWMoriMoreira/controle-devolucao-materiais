@@ -1,0 +1,94 @@
+﻿export type CurrentUser = {
+  username: string
+}
+
+type CsrfToken = {
+  headerName: string
+  parameterName: string
+  token: string
+}
+
+async function getCsrf(): Promise<CsrfToken> {
+  const response = await fetch('/api/auth/csrf', {
+    credentials: 'include',
+    cache: 'no-store',
+  })
+
+  if (!response.ok) {
+    throw new Error('Nao foi possivel preparar a autenticacao.')
+  }
+
+  return response.json()
+}
+
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const response = await fetch('/api/auth/me', {
+    credentials: 'include',
+    cache: 'no-store',
+  })
+
+  if (response.status === 401) {
+    return null
+  }
+
+  if (!response.ok) {
+    throw new Error('Nao foi possivel consultar sua sessao.')
+  }
+
+  return response.json()
+}
+
+export async function login(
+  username: string,
+  password: string,
+): Promise<CurrentUser> {
+  const csrf = await getCsrf()
+
+  const response = await fetch('/api/auth/login', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      [csrf.headerName]: csrf.token,
+    },
+    body: new URLSearchParams({ username, password }),
+  })
+
+  if (response.status === 401) {
+    throw new Error('Usuario ou senha invalidos.')
+  }
+
+  if (response.status === 403) {
+    throw new Error('A verificacao de seguranca falhou. Tente entrar novamente.')
+  }
+
+  if (!response.ok) {
+    throw new Error('Nao foi possivel entrar no sistema.')
+  }
+
+  await getCsrf()
+
+  const user = await getCurrentUser()
+
+  if (user === null) {
+    throw new Error('A sessao nao foi mantida. Tente entrar novamente.')
+  }
+
+  return user
+}
+
+export async function logout(): Promise<void> {
+  const csrf = await getCsrf()
+
+  const response = await fetch('/api/auth/logout', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      [csrf.headerName]: csrf.token,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Nao foi possivel encerrar a sessao.')
+  }
+}
