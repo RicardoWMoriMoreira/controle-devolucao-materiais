@@ -43,8 +43,8 @@ public class CourseController {
     }
 
     @GetMapping
-    public List<CourseResponse> list() {
-        return listUseCase.list().stream()
+    public List<CourseResponse> list(@RequestParam(required = false) Boolean active) {
+        return listUseCase.list(active).stream()
                 .map(CourseResponse::from)
                 .toList();
     }
@@ -65,3 +65,4 @@ public class CourseController {
         return ResponseEntity.noContent().build();
     }
 }
+

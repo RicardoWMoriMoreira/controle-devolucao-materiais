@@ -15,7 +15,9 @@ public final class ListMaterialsService implements ListMaterialsUseCase {
     }
 
     @Override
-    public List<Material> list() {
-        return repository.findAll();
+    public List<Material> list(Boolean active) {
+        return active == null
+                ? repository.findAll()
+                : repository.findByActive(active);
     }
 }

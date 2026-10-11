@@ -73,4 +73,18 @@ public class MaterialPersistenceAdapter implements MaterialRepository {
                 .setParameter("code", code)
                 .executeUpdate() == 1;
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Material> findByActive(boolean active) {
+        return entityManager.createQuery(
+                "select m from MaterialJpaEntity m " +
+                "where m.active = :active order by m.code",
+                MaterialJpaEntity.class
+        )
+                .setParameter("active", active)
+                .getResultList().stream()
+                .map(MaterialJpaEntity::toDomain)
+                .toList();
+    }
 }

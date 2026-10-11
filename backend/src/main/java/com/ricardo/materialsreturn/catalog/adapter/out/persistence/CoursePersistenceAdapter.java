@@ -84,4 +84,19 @@ public class CoursePersistenceAdapter implements CourseRepository {
                 .setParameter("id", id)
                 .executeUpdate() == 1;
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Course> findByActive(boolean active) {
+        return entityManager.createQuery(
+                "select distinct c from CourseJpaEntity c " +
+                "left join fetch c.materialCodes " +
+                "where c.active = :active order by c.name, c.id",
+                CourseJpaEntity.class
+        )
+                .setParameter("active", active)
+                .getResultList().stream()
+                .map(CourseJpaEntity::toDomain)
+                .toList();
+    }
 }

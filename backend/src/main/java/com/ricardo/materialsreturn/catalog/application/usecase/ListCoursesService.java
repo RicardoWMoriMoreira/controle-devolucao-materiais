@@ -15,7 +15,9 @@ public final class ListCoursesService implements ListCoursesUseCase {
     }
 
     @Override
-    public List<Course> list() {
-        return repository.findAll();
+    public List<Course> list(Boolean active) {
+        return active == null
+                ? repository.findAll()
+                : repository.findByActive(active);
     }
 }

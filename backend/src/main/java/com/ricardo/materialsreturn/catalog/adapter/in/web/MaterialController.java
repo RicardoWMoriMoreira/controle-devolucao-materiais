@@ -42,8 +42,8 @@ public class MaterialController {
     }
 
     @GetMapping
-    public List<MaterialResponse> list() {
-        return listUseCase.list().stream()
+    public List<MaterialResponse> list(@RequestParam(required = false) Boolean active) {
+        return listUseCase.list(active).stream()
                 .map(MaterialResponse::from)
                 .toList();
     }
@@ -54,3 +54,4 @@ public class MaterialController {
         return ResponseEntity.noContent().build();
     }
 }
+

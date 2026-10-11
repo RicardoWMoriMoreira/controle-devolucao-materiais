@@ -5,5 +5,9 @@ import java.util.List;
 
 public interface ListCoursesUseCase {
 
-    List<Course> list();
+    List<Course> list(Boolean active);
+
+    default List<Course> list() {
+        return list(null);
+    }
 }
