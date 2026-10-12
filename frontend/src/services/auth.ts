@@ -1,4 +1,4 @@
-﻿export type CurrentUser = {
+export type CurrentUser = {
   username: string
 }
 
@@ -22,20 +22,37 @@ export async function getCsrf(): Promise<CsrfToken> {
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const response = await fetch('/api/auth/me', {
-    credentials: 'include',
-    cache: 'no-store',
-  })
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 10_000)
 
-  if (response.status === 401) {
-    return null
+  try {
+    const response = await fetch('/api/auth/me', {
+      credentials: 'include',
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+
+    if (response.status === 401) {
+      return null
+    }
+
+    if (!response.ok) {
+      throw new Error('Não foi possível consultar sua sessão.')
+    }
+
+    return await response.json()
+  } catch (cause) {
+    if (controller.signal.aborted) {
+      throw new Error(
+        'O sistema não respondeu em 10 segundos. Tente novamente.',
+        { cause },
+      )
+    }
+
+    throw cause
+  } finally {
+    window.clearTimeout(timeout)
   }
-
-  if (!response.ok) {
-    throw new Error('Nao foi possivel consultar sua sessao.')
-  }
-
-  return response.json()
 }
 
 export async function login(
@@ -92,4 +109,3 @@ export async function logout(): Promise<void> {
     throw new Error('Nao foi possivel encerrar a sessao.')
   }
 }
-

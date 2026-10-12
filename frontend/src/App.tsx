@@ -13,6 +13,8 @@ function App() {
   const [section, setSection] = useState<Section>('events')
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [checking, setChecking] = useState(true)
+  const [sessionError, setSessionError] = useState('')
+  const [sessionAttempt, setSessionAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -31,9 +33,13 @@ function App() {
       .then((currentUser) => {
         if (active) setUser(currentUser)
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (active) {
-          setError('Nao foi possivel conectar ao sistema. Confira se a API esta ligada.')
+          setSessionError(
+            cause instanceof Error && cause.name !== 'TypeError'
+              ? cause.message
+              : 'Não foi possível conectar ao sistema. Confira se a API está ligada.',
+          )
         }
       })
       .finally(() => {
@@ -43,7 +49,13 @@ function App() {
     return () => {
       active = false
     }
-  }, [])
+  }, [sessionAttempt])
+
+  function retrySession() {
+    setSessionError('')
+    setChecking(true)
+    setSessionAttempt((current) => current + 1)
+  }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -92,7 +104,14 @@ function App() {
         <h1 id="page-title">Devolucao de materiais</h1>
 
         {checking ? (
-          <p role="status">Verificando sua sessao...</p>
+          <p role="status">Verificando sua sessão...</p>
+        ) : sessionError ? (
+          <>
+            <p className="error" role="alert">{sessionError}</p>
+            <button type="button" onClick={retrySession}>
+              Tentar novamente
+            </button>
+          </>
         ) : user ? (
           <>
             <div className="dashboard-header">
