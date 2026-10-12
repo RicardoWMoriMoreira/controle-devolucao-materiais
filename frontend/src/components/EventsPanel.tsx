@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import {
   listCourses,
   listEvents,
+  listMaterials,
   SessionExpiredError,
 } from '../services/events'
 import type {
   Course,
   CourseEvent,
+  Material,
   ReturnStatus,
 } from '../services/events'
 import { confirmReturn, reopenReturn } from '../services/eventReturns'
@@ -23,6 +25,7 @@ type Result = {
   key: string
   events: CourseEvent[]
   courses: Course[]
+  materials: Material[]
   error: string
 }
 
@@ -56,10 +59,11 @@ export default function EventsPanel({ onSessionExpired }: Props) {
     Promise.all([
       listEvents(status, controller.signal),
       listCourses(controller.signal),
+      listMaterials(controller.signal),
     ])
-      .then(([events, courses]) => {
+      .then(([events, courses, materials]) => {
         if (!controller.signal.aborted) {
-          setResult({ key, events, courses, error: '' })
+          setResult({ key, events, courses, materials, error: '' })
         }
       })
       .catch((cause: unknown) => {
@@ -74,6 +78,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
           key,
           events: [],
           courses: [],
+          materials: [],
           error: 'Não foi possível carregar os eventos. Tente novamente.',
         })
       })
@@ -151,6 +156,13 @@ export default function EventsPanel({ onSessionExpired }: Props) {
   const searchedNumber = numberSearch.trim().toLowerCase()
   const visibleEvents = (result?.events ?? []).filter((event) =>
     event.number.toLowerCase().includes(searchedNumber),
+  )
+
+  const materialNames = new Map(
+    result?.materials.map((material) => [
+      material.code,
+      material.description,
+    ]) ?? [],
   )
 
   const courseNames = new Map(
@@ -292,7 +304,10 @@ export default function EventsPanel({ onSessionExpired }: Props) {
                       </>
                     )}
                     <td>
-                      {item.materialCode}
+                      <strong>{item.materialCode}</strong>
+                      <span className="event-material-description">
+                        {materialNames.get(item.materialCode) ?? 'Descrição indisponível'}
+                      </span>
                       {event.returnStatus !== 'ENTREGUE' && (
                         <button
                           type="button"
