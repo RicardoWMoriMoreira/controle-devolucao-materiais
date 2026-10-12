@@ -155,6 +155,12 @@ o cadastro de um material. Após sucesso, os controles são liberados
 e o formulário é limpo; após falha, os controles são liberados,
 o preenchimento é preservado e a confirmação de descarte continua ativa.
 
+Os testes do cadastro de eventos verificam os materiais do curso
+selecionado, a limpeza das quantidades ao trocar de curso, o bloqueio
+de quantidades inválidas, a preservação dos dados após falha e
+a limpeza do formulário após sucesso. Também conferem os dados
+enviados ao serviço de cadastro.
+
 Para executar os testes continuamente durante o desenvolvimento:
 
     npm.cmd run test:watch
