@@ -192,6 +192,32 @@ com uma thread, opção validada no ambiente local.
 O backend gera o JAR em target.
 O frontend gera os arquivos de produção em dist.
 
+## Integração contínua
+
+Os workflows ficam em .github/workflows:
+
+- frontend-ci.yml: configura Node.js 24, instala as dependências
+  com npm ci e executa npm run check (testes, build e lint).
+- backend-ci.yml: configura Java 25 e PostgreSQL 18 temporário,
+  depois executa o Maven Wrapper com verify, incluindo os testes
+  de integração e a geração do JAR.
+
+O banco da CI usa materials_return_test, usuário materials_app
+e porta 5433. A senha definida no workflow serve exclusivamente
+para esse banco temporário; não é a senha do ambiente local.
+As migrações do Flyway preparam as tabelas durante os testes.
+
+Os workflows são acionados por pushes e pull requests para main.
+Também podem ser iniciados manualmente na aba Actions do repositório,
+selecionando o workflow e clicando em Run workflow.
+
+Consulte o resultado e os logs de cada etapa na aba Actions.
+Esses workflows validam o projeto; não realizam implantação.
+
+A execução depende de o GitHub Actions estar habilitado e de a conta
+estar liberada para utilizá-lo. Ter o workflow publicado não significa
+que sua execução foi concluída com sucesso.
+
 ## Problemas comuns
 
 - Falha de senha para materials_app: configure DB_PASSWORD
