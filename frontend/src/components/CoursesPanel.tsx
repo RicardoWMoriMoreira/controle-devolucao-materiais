@@ -21,7 +21,13 @@ type Result = {
   error: string
 }
 
+function normalizeSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
 export default function CoursesPanel({ onSessionExpired }: Props) {
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all')
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<Result | null>(null)
   const [name, setName] = useState('')
@@ -74,6 +80,16 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
       material.description,
     ]) ?? [],
   )
+
+  const searchedText = normalizeSearch(search.trim())
+
+  const visibleCourses = (result?.courses ?? []).filter((course) => {
+    const matchesStatus = filter === 'all'
+      || (filter === 'active' && course.active)
+      || (filter === 'inactive' && !course.active)
+
+    return matchesStatus && normalizeSearch(course.name).includes(searchedText)
+  })
 
   function toggleMaterial(code: string, checked: boolean) {
     setSelectedCodes((current) => checked
@@ -280,12 +296,52 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
           </form>
           )}
 
-          {result?.courses.length === 0 ? (
-            <p>Nenhum curso cadastrado.</p>
+          <div className="courses-controls">
+            <div className="course-search-field">
+              <label htmlFor="course-search">Pesquisar pelo nome do curso</label>
+              <input
+                id="course-search"
+                type="search"
+                placeholder="Ex.: brigada ou curso de teste"
+                value={search}
+                disabled={saving || editing !== null}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+
+            {search.length > 0 && (
+              <button
+                type="button"
+                disabled={saving || editing !== null}
+                onClick={() => setSearch('')}
+              >
+                Limpar pesquisa
+              </button>
+            )}
+
+            <label htmlFor="course-filter">Situação</label>
+            <select
+              id="course-filter"
+              value={filter}
+              disabled={saving || editing !== null}
+              onChange={(event) => {
+                setFilter(event.target.value as 'all' | 'active' | 'inactive')
+              }}
+            >
+              <option value="all">Todos</option>
+              <option value="active">Ativos</option>
+              <option value="inactive">Inativos</option>
+            </select>
+          </div>
+
+          {visibleCourses.length === 0 ? (
+            <p role="status">
+              Nenhum curso encontrado para a pesquisa e a situação selecionadas.
+            </p>
           ) : (
             <div className="events-table-container">
               <table className="events-table">
-                <caption>{result?.courses.length} curso(s) encontrado(s)</caption>
+                <caption>{visibleCourses.length} curso(s) encontrado(s)</caption>
                 <thead>
                   <tr>
                     <th scope="col">Curso</th>
@@ -295,7 +351,7 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {result?.courses.map((course) => (
+                  {visibleCourses.map((course) => (
                     <tr key={course.id}>
                       <th scope="row">{course.name}</th>
                       <td>
