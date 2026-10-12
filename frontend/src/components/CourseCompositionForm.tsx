@@ -11,6 +11,7 @@ type Props = {
   onCancel: () => void
   onSessionExpired: () => void
   onBusyChange?: (busy: boolean) => void
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 export default function CourseCompositionForm({
@@ -20,8 +21,15 @@ export default function CourseCompositionForm({
   onCancel,
   onSessionExpired,
   onBusyChange,
+  onDirtyChange,
 }: Props) {
   const [selectedCodes, setSelectedCodes] = useState(course.materialCodes)
+  const [originalCodes] = useState(() => [...course.materialCodes])
+
+  function compositionChanged(codes: string[]): boolean {
+    return codes.length !== originalCodes.length
+      || originalCodes.some((code) => !codes.includes(code))
+  }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const lock = useRef(false)
@@ -37,10 +45,23 @@ export default function CourseCompositionForm({
   ])]
 
   function toggle(code: string, checked: boolean) {
-    setSelectedCodes((current) => checked
-      ? [...new Set([...current, code])]
-      : current.filter((selected) => selected !== code),
-    )
+    const updated = checked
+      ? [...new Set([...selectedCodes, code])]
+      : selectedCodes.filter((selected) => selected !== code)
+
+    setSelectedCodes(updated)
+    onDirtyChange?.(compositionChanged(updated))
+  }
+
+  function handleCancel() {
+    if (lock.current) return
+
+    if (compositionChanged(selectedCodes) && !window.confirm(
+      'Há alterações não salvas. Deseja descartá-las?',
+    )) return
+
+    onDirtyChange?.(false)
+    onCancel()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -60,6 +81,7 @@ export default function CourseCompositionForm({
 
     try {
       const updated = await updateCourseComposition(course.id, selectedCodes)
+      onDirtyChange?.(false)
       onSaved(updated)
     } catch (cause) {
       if (cause instanceof SessionExpiredError) {
@@ -123,7 +145,7 @@ export default function CourseCompositionForm({
         <button type="submit">
           {saving ? 'Salvando...' : 'Salvar composição'}
         </button>
-        <button type="button" onClick={onCancel}>
+        <button type="button" onClick={handleCancel}>
           Cancelar
         </button>
       </fieldset>

@@ -13,6 +13,7 @@ import './CoursesPanel.css'
 type Props = {
   onSessionExpired: () => void
   onBusyChange?: (busy: boolean) => void
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 type Result = {
@@ -29,6 +30,7 @@ function normalizeSearch(value: string): string {
 export default function CoursesPanel({
   onSessionExpired,
   onBusyChange,
+  onDirtyChange,
 }: Props) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all')
@@ -42,6 +44,7 @@ export default function CoursesPanel({
   const [editing, setEditing] = useState<Course | null>(null)
   const lock = useRef(false)
   const loading = result?.attempt !== attempt
+  const registrationDirty = name !== '' || selectedCodes.length > 0
 
   useEffect(() => {
     const controller = new AbortController()
@@ -95,15 +98,37 @@ export default function CoursesPanel({
     return matchesStatus && normalizeSearch(course.name).includes(searchedText)
   })
 
+  function changeName(value: string) {
+    setName(value)
+    onDirtyChange?.(value !== '' || selectedCodes.length > 0)
+  }
+
   function toggleMaterial(code: string, checked: boolean) {
-    setSelectedCodes((current) => checked
-      ? [...new Set([...current, code])]
-      : current.filter((selected) => selected !== code),
-    )
+    const updated = checked
+      ? [...new Set([...selectedCodes, code])]
+      : selectedCodes.filter((selected) => selected !== code)
+
+    setSelectedCodes(updated)
+    onDirtyChange?.(name !== '' || updated.length > 0)
+  }
+
+  function handleEdit(course: Course) {
+    if (lock.current || loading || editing !== null) return
+
+    if (registrationDirty && !window.confirm(
+      'Há um cadastro de curso não salvo. Deseja descartá-lo para editar a composição?',
+    )) return
+
+    setName('')
+    setSelectedCodes([])
+    onDirtyChange?.(false)
+    setError('')
+    setNotice('')
+    setEditing(course)
   }
 
   async function handleReactivate(course: Course) {
-    if (lock.current || loading || editing !== null || course.active) return
+    if (lock.current || loading || registrationDirty || editing !== null || course.active) return
 
     lock.current = true
     setSaving(true)
@@ -134,7 +159,7 @@ export default function CoursesPanel({
   }
 
   async function handleDeactivate(course: Course) {
-    if (lock.current || loading || editing !== null || !course.active) return
+    if (lock.current || loading || registrationDirty || editing !== null || !course.active) return
 
     lock.current = true
     setSaving(true)
@@ -197,6 +222,7 @@ export default function CoursesPanel({
 
       setName('')
       setSelectedCodes([])
+      onDirtyChange?.(false)
       setNotice(`Curso "${course.name}" cadastrado.`)
       setAttempt((current) => current + 1)
     } catch (cause) {
@@ -226,7 +252,7 @@ export default function CoursesPanel({
         </div>
         <button
           type="button"
-          disabled={loading || saving || editing !== null}
+          disabled={registrationDirty || loading || saving || editing !== null}
           onClick={() => setAttempt((current) => current + 1)}
         >
           Atualizar cursos e materiais
@@ -245,6 +271,7 @@ export default function CoursesPanel({
             <CourseCompositionForm
               key={editing.id}
               course={editing}
+              onDirtyChange={onDirtyChange}
               onBusyChange={onBusyChange}
               materials={result?.materials ?? []}
               onSessionExpired={onSessionExpired}
@@ -265,7 +292,7 @@ export default function CoursesPanel({
               <input
                 id="course-name"
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => changeName(event.target.value)}
                 required
               />
 
@@ -385,7 +412,7 @@ export default function CoursesPanel({
                         {!course.active && (
                           <button
                             type="button"
-                            disabled={saving || editing !== null}
+                            disabled={registrationDirty || saving || editing !== null}
                             aria-label={`Reativar curso ${course.name}`}
                             onClick={() => handleReactivate(course)}
                           >
@@ -398,17 +425,13 @@ export default function CoursesPanel({
                               type="button"
                               disabled={saving || editing !== null}
                               aria-label={`Editar composição do curso ${course.name}`}
-                              onClick={() => {
-                                setError('')
-                                setNotice('')
-                                setEditing(course)
-                              }}
+                              onClick={() => handleEdit(course)}
                             >
                               Editar composição
                             </button>
                             <button
                               type="button"
-                              disabled={saving || editing !== null}
+                              disabled={registrationDirty || saving || editing !== null}
                               aria-label={`Inativar curso ${course.name}`}
                               onClick={() => handleDeactivate(course)}
                             >

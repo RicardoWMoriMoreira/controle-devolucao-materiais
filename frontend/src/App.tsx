@@ -212,6 +212,7 @@ function App() {
             )}
             {section === 'courses' && (
               <CoursesPanel
+                onDirtyChange={setDraftDirty}
                 onSessionExpired={handleSessionExpired}
                 onBusyChange={setOperationBusy}
               />
