@@ -16,7 +16,12 @@ type Result = {
   error: string
 }
 
+function normalizeSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
 export default function MaterialsPanel({ onSessionExpired }: Props) {
+  const [search, setSearch] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<Result | null>(null)
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all')
@@ -143,11 +148,18 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
     }
   }
 
-  const visibleMaterials = (result?.materials ?? []).filter((material) =>
-    filter === 'all'
+  const searchedText = normalizeSearch(search.trim())
+
+  const visibleMaterials = (result?.materials ?? []).filter((material) => {
+    const matchesStatus = filter === 'all'
       || (filter === 'active' && material.active)
-      || (filter === 'inactive' && !material.active),
-  )
+      || (filter === 'inactive' && !material.active)
+
+    const matchesSearch = normalizeSearch(material.code).includes(searchedText)
+      || normalizeSearch(material.description).includes(searchedText)
+
+    return matchesStatus && matchesSearch
+  })
 
   return (
     <section className="materials-panel" aria-labelledby="materials-title">
@@ -195,6 +207,26 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
       {notice && <p className="success-message" role="status">{notice}</p>}
 
       <div className="materials-controls">
+        <div className="material-search-field">
+          <label htmlFor="material-search">Pesquisar por código ou descrição</label>
+          <input
+            id="material-search"
+            type="search"
+            placeholder="Ex.: PR.0354 ou apostila"
+            value={search}
+            disabled={busy}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        {search.length > 0 && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setSearch('')}
+          >
+            Limpar pesquisa
+          </button>
+        )}
         <label htmlFor="material-filter">Situação</label>
         <select
           id="material-filter"
@@ -222,7 +254,7 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
       ) : result?.error ? (
         <p className="error" role="alert">{result.error}</p>
       ) : visibleMaterials.length === 0 ? (
-        <p role="status">Nenhum material encontrado para esta situação.</p>
+        <p role="status">Nenhum material encontrado para a pesquisa e a situação selecionadas.</p>
       ) : (
         <div className="events-table-container">
           <table className="events-table">

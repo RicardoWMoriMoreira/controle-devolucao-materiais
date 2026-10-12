@@ -58,3 +58,17 @@
   margin: 0;
   padding: 10px 14px;
 }
+
+.material-search-field {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.material-search-field label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.material-search-field input {
+  margin-bottom: 0;
+}
