@@ -192,6 +192,36 @@ com uma thread, opção validada no ambiente local.
 O backend gera o JAR em target.
 O frontend gera os arquivos de produção em dist.
 
+## Configuração para implantação
+
+O backend possui um perfil prod, ativado com
+SPRING_PROFILES_ACTIVE=prod no ambiente de hospedagem.
+
+Nesse perfil, configure as variáveis:
+
+| Variável | Finalidade |
+| --- | --- |
+| DB_URL | URL JDBC do PostgreSQL, no formato jdbc:postgresql://host:porta/banco |
+| DB_USERNAME | Usuário do banco |
+| DB_PASSWORD | Senha do banco |
+| PORT | Porta HTTP interna da aplicação; padrão 8080 |
+
+No perfil prod, o endereço, usuário e senha do banco não possuem
+valores padrão. Configure os valores no ambiente de hospedagem,
+sem gravar credenciais no repositório.
+
+O cookie de sessão é marcado como Secure. O acesso pelo navegador
+deve usar HTTPS. Essa propriedade não instala certificados nem
+configura HTTPS: isso depende da infraestrutura de implantação.
+
+A criação automática do usuário inicial fica desabilitada.
+O provisionamento do primeiro usuário deve ser planejado antes
+da implantação.
+
+O perfil prod foi incluído no JAR. A validação da execução com esse
+perfil e da autenticação por HTTPS ainda faz parte da preparação
+da implantação.
+
 ## Integração contínua
 
 Os workflows ficam em .github/workflows:
