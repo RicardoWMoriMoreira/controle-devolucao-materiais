@@ -144,6 +144,17 @@ Na composição, também verificam que trocar materiais mantendo
 a mesma quantidade é uma alteração e que restaurar os materiais
 originais em outra ordem remove o aviso.
 
+Os testes de integração da navegação usam o App e o formulário real
+de materiais, com os serviços da API simulados. Verificam que recusar
+o descarte mantém a seção e o preenchimento, confirmar permite trocar
+de seção e descarta o rascunho, e navegar sem alterações ou clicar
+na seção já aberta não solicita confirmação.
+
+Também verificam que a navegação e a saída ficam bloqueadas durante
+o cadastro de um material. Após sucesso, os controles são liberados
+e o formulário é limpo; após falha, os controles são liberados,
+o preenchimento é preservado e a confirmação de descarte continua ativa.
+
 Para executar os testes continuamente durante o desenvolvimento:
 
     npm.cmd run test:watch
