@@ -87,8 +87,36 @@ Reativar um curso não reativa seus materiais.
 A pesquisa por número e o filtro por status são combinados
 na tabela da interface e no relatório PDF.
 
-Trocar de seção limpa formulários ainda não enviados.
-Salve ou cancele antes de navegar.
+### Proteção de alterações não salvas
+
+A proteção abrange o cadastro de eventos, a correção de quantidades,
+o cadastro de materiais, o cadastro de cursos e a edição da composição.
+
+- Ao trocar de seção ou sair com alterações não salvas, o sistema pede
+  confirmação. Cancelar mantém o formulário e seus valores; confirmar
+  descarta o preenchimento e continua a ação.
+- Clicar na seção que já está aberta mantém o formulário.
+- Na correção de quantidades e na edição da composição, o botão Cancelar
+  também pede confirmação quando existem alterações.
+- Restaurar os valores originais de uma edição remove o aviso de alterações.
+- Salvar com sucesso limpa a indicação de alterações não salvas.
+  Uma falha na operação mantém o preenchimento para revisão.
+- Durante uma operação em andamento, a navegação entre seções e a saída
+  ficam bloqueadas.
+- Ao atualizar a página ou fechar a aba com alterações não salvas ou uma
+  operação em andamento, o sistema solicita o aviso padrão do navegador.
+  A exibição desse aviso depende do navegador.
+- Baixar o PDF preserva o rascunho do cadastro de eventos.
+- Enquanto houver um cadastro de evento preenchido, ficam bloqueadas
+  as ações internas que poderiam desmontar esse formulário.
+- Enquanto houver um cadastro de curso preenchido, a atualização da lista
+  e a inativação ou reativação de cursos ficam bloqueadas.
+  Abrir uma composição pede confirmação para descartar o cadastro.
+
+Os rascunhos ficam apenas na memória da página; não há salvamento automático.
+Confirmar o descarte, recarregar a página ou fechar a aba perde os dados
+ainda não enviados. Os avisos não garantem a conclusão ou o cancelamento
+de uma operação que já foi enviada à API.
 F5 retorna a Eventos e reinicia os filtros.
 
 ## Validação
