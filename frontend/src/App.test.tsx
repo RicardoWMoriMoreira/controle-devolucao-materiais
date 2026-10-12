@@ -2,7 +2,13 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUser, logout } from './services/auth'
-import { listCourses, listEvents, listMaterials } from './services/events'
+import {
+  listCourses,
+  listEvents,
+  listMaterials,
+  SessionExpiredError,
+} from './services/events'
+import { downloadEventReport } from './services/reports'
 import { registerMaterial } from './services/materialManagement'
 import App from './App'
 
@@ -10,6 +16,10 @@ vi.mock('./services/materialManagement', () => ({
   registerMaterial: vi.fn(),
   deactivateMaterial: vi.fn(),
   reactivateMaterial: vi.fn(),
+}))
+
+vi.mock('./services/reports', () => ({
+  downloadEventReport: vi.fn(),
 }))
 
 vi.mock('./services/auth', () => ({
@@ -316,5 +326,138 @@ describe('App — consulta de sessão', () => {
     expect(screen.queryByRole('button', {
       name: 'Tentar novamente',
     })).not.toBeInTheDocument()
+  })
+})
+
+async function openReportDraft() {
+  vi.mocked(listCourses).mockResolvedValue([{
+    id: 'course-report',
+    name: 'Curso para testar relatório',
+    materialCodes: ['PR.0354'],
+    active: true,
+  }])
+
+  const user = userEvent.setup()
+  render(<App />)
+
+  await screen.findByRole('textbox', { name: 'Numero do evento' })
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled()
+  })
+
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Status da devolução' }),
+    'NAO_ENTREGUE',
+  )
+
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled()
+    expect(screen.getByRole('textbox', {
+      name: 'Numero do evento',
+    })).toBeVisible()
+  })
+
+  await user.type(
+    screen.getByRole('searchbox', { name: 'Pesquisar número do evento' }),
+    '300001',
+  )
+
+  const number = screen.getByRole('textbox', { name: 'Numero do evento' })
+  await user.type(number, 'TESTE-RASCUNHO')
+
+  return { user, number }
+}
+
+describe('App — download do relatório', () => {
+  beforeEach(() => {
+    vi.mocked(downloadEventReport).mockReset()
+  })
+
+  it('envia os filtros, bloqueia a navegação e preserva o rascunho após sucesso', async () => {
+    let complete!: () => void
+
+    vi.mocked(downloadEventReport).mockImplementationOnce(() =>
+      new Promise<void>((resolve) => {
+        complete = resolve
+      }),
+    )
+
+    const form = await openReportDraft()
+
+    await form.user.click(screen.getByRole('button', { name: 'Baixar PDF' }))
+
+    expect(downloadEventReport).toHaveBeenCalledExactlyOnceWith(
+      'NAO_ENTREGUE',
+      '300001',
+    )
+    expect(screen.getByRole('button', { name: 'Gerando PDF...' })).toBeDisabled()
+    expect(form.number).toBeDisabled()
+    expect(form.number).toHaveValue('TESTE-RASCUNHO')
+
+    for (const name of ['Eventos', 'Materiais', 'Cursos', 'Sair']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled()
+    }
+
+    await act(async () => {
+      complete()
+    })
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled()
+    })
+
+    expect(form.number).toBeInTheDocument()
+    expect(form.number).toBeEnabled()
+    expect(form.number).toHaveValue('TESTE-RASCUNHO')
+
+    for (const name of ['Eventos', 'Materiais', 'Cursos', 'Sair']) {
+      expect(screen.getByRole('button', { name })).toBeEnabled()
+    }
+  })
+
+  it('mostra a falha, libera os controles e mantém o rascunho protegido', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    vi.mocked(downloadEventReport).mockRejectedValueOnce(
+      new Error('Nao foi possivel gerar o relatorio. Tente novamente.'),
+    )
+    const form = await openReportDraft()
+
+    await form.user.click(screen.getByRole('button', { name: 'Baixar PDF' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Nao foi possivel gerar o relatorio. Tente novamente.',
+    )
+    expect(screen.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled()
+    expect(form.number).toBeEnabled()
+    expect(form.number).toHaveValue('TESTE-RASCUNHO')
+
+    for (const name of ['Eventos', 'Materiais', 'Cursos', 'Sair']) {
+      expect(screen.getByRole('button', { name })).toBeEnabled()
+    }
+
+    await form.user.click(screen.getByRole('button', { name: 'Cursos' }))
+
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { name: 'Eventos' })).toBeVisible()
+    expect(form.number).toHaveValue('TESTE-RASCUNHO')
+  })
+
+  it('retorna ao login quando a sessão expira durante o download', async () => {
+    vi.mocked(downloadEventReport).mockRejectedValueOnce(
+      new SessionExpiredError(),
+    )
+    const form = await openReportDraft()
+
+    await form.user.click(screen.getByRole('button', { name: 'Baixar PDF' }))
+
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeEnabled()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Sua sessao expirou. Entre novamente.',
+    )
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', {
+      name: 'Numero do evento',
+    })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Usuario' })).toBeEnabled()
   })
 })

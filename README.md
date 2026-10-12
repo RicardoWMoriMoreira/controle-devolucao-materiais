@@ -167,6 +167,14 @@ ao tentar novamente. No serviço de autenticação, verificam respostas
 válidas, HTTP 401, erro HTTP, falha de rede e cancelamento da consulta
 após dez segundos. O limite de tempo usa relógio simulado nos testes.
 
+Os testes do relatório PDF verificam o envio combinado de status e
+pesquisa por número, a criação do download e a liberação da URL temporária.
+Também verificam respostas HTTP de erro e formatos diferentes de PDF.
+
+Na integração com o App, verificam o bloqueio dos controles durante
+o download, a preservação do rascunho após sucesso ou falha e o retorno
+ao login quando a sessão expira.
+
 Para executar os testes continuamente durante o desenvolvimento:
 
     npm.cmd run test:watch
