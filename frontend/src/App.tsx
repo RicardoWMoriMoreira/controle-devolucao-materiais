@@ -16,11 +16,13 @@ function App() {
   const [sessionError, setSessionError] = useState('')
   const [sessionAttempt, setSessionAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [operationBusy, setOperationBusy] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
 
   const handleSessionExpired = useCallback(() => {
+    setOperationBusy(false)
     setUser(null)
     setPassword('')
     setError('Sua sessao expirou. Entre novamente.')
@@ -81,7 +83,7 @@ function App() {
   }
 
   async function handleLogout() {
-    if (busy) return
+    if (busy || operationBusy) return
 
     setBusy(true)
     setError('')
@@ -120,7 +122,7 @@ function App() {
                 type="button"
                 className="logout-button"
                 onClick={handleLogout}
-                disabled={busy}
+                disabled={busy || operationBusy}
               >
                 {busy ? 'Saindo...' : 'Sair'}
               </button>
@@ -131,7 +133,7 @@ function App() {
                 type="button"
                 aria-pressed={section === 'events'}
                 onClick={() => setSection('events')}
-                disabled={busy}
+                disabled={busy || operationBusy}
               >
                 Eventos
               </button>
@@ -139,7 +141,7 @@ function App() {
                 type="button"
                 aria-pressed={section === 'materials'}
                 onClick={() => setSection('materials')}
-                disabled={busy}
+                disabled={busy || operationBusy}
               >
                 Materiais
               </button>
@@ -147,26 +149,37 @@ function App() {
                 type="button"
                 aria-pressed={section === 'courses'}
                 onClick={() => setSection('courses')}
-                disabled={busy}
+                disabled={busy || operationBusy}
               >
                 Cursos
               </button>
             </nav>
 
             <p className="navigation-hint">
-              Salve ou cancele suas alterações antes de trocar de seção.
+              {operationBusy
+                ? 'Aguarde a operação terminar para navegar ou sair.'
+                : 'Salve ou cancele suas alterações antes de trocar de seção.'}
             </p>
 
             {error && <p className="error" role="alert">{error}</p>}
 
             {section === 'events' && (
-              <EventsPanel onSessionExpired={handleSessionExpired} />
+              <EventsPanel
+                onSessionExpired={handleSessionExpired}
+                onBusyChange={setOperationBusy}
+              />
             )}
             {section === 'materials' && (
-              <MaterialsPanel onSessionExpired={handleSessionExpired} />
+              <MaterialsPanel
+                onSessionExpired={handleSessionExpired}
+                onBusyChange={setOperationBusy}
+              />
             )}
             {section === 'courses' && (
-              <CoursesPanel onSessionExpired={handleSessionExpired} />
+              <CoursesPanel
+                onSessionExpired={handleSessionExpired}
+                onBusyChange={setOperationBusy}
+              />
             )}
           </>
         ) : (
@@ -181,7 +194,7 @@ function App() {
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
                 required
-                disabled={busy}
+                disabled={busy || operationBusy}
               />
 
               <label htmlFor="password">Senha</label>
@@ -193,12 +206,12 @@ function App() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
-                disabled={busy}
+                disabled={busy || operationBusy}
               />
 
               {error && <p className="error" role="alert">{error}</p>}
 
-              <button type="submit" disabled={busy}>
+              <button type="submit" disabled={busy || operationBusy}>
                 {busy ? 'Entrando...' : 'Entrar'}
               </button>
             </form>

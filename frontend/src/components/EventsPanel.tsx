@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   listCourses,
   listEvents,
@@ -19,6 +19,7 @@ import './EventsPanel.css'
 
 type Props = {
   onSessionExpired: () => void
+  onBusyChange?: (busy: boolean) => void
 }
 
 type Result = {
@@ -35,7 +36,10 @@ const statusLabels: Record<ReturnStatus, string> = {
   SEM_MATERIAIS_A_DEVOLVER: 'Sem materiais a devolver',
 }
 
-export default function EventsPanel({ onSessionExpired }: Props) {
+export default function EventsPanel({
+  onSessionExpired,
+  onBusyChange,
+}: Props) {
   const [status, setStatus] = useState<ReturnStatus | ''>('')
   const [attempt, setAttempt] = useState(0)
   const [numberSearch, setNumberSearch] = useState('')
@@ -50,6 +54,14 @@ export default function EventsPanel({ onSessionExpired }: Props) {
   const [downloading, setDownloading] = useState(false)
   const downloadLock = useRef(false)
   const actionLock = useRef(false)
+  const formLock = useRef(false)
+  const [formSaving, setFormSaving] = useState(false)
+
+  const handleFormBusy = useCallback((saving: boolean) => {
+    formLock.current = saving
+    setFormSaving(saving)
+    onBusyChange?.(saving)
+  }, [onBusyChange])
   const key = `${status}:${attempt}`
   const loading = result?.key !== key
 
@@ -87,10 +99,11 @@ export default function EventsPanel({ onSessionExpired }: Props) {
   }, [status, key, onSessionExpired])
 
   async function handleDownload() {
-    if (downloadLock.current) return
+    if (downloadLock.current || actionLock.current || formLock.current || loading || editing !== null) return
 
     downloadLock.current = true
     setDownloading(true)
+    onBusyChange?.(true)
     setActionError('')
 
     try {
@@ -109,15 +122,17 @@ export default function EventsPanel({ onSessionExpired }: Props) {
     } finally {
       downloadLock.current = false
       setDownloading(false)
+      onBusyChange?.(false)
     }
   }
 
   async function handleReturn(event: CourseEvent) {
-    if (actionLock.current || loading || editing !== null) return
+    if (actionLock.current || downloadLock.current || formLock.current || loading || editing !== null) return
     if (event.returnStatus === 'SEM_MATERIAIS_A_DEVOLVER') return
 
     actionLock.current = true
     setChanging(event.number)
+    onBusyChange?.(true)
     setActionError('')
     setNotice('')
 
@@ -150,6 +165,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
     } finally {
       actionLock.current = false
       setChanging(null)
+      onBusyChange?.(false)
     }
   }
 
@@ -184,13 +200,13 @@ export default function EventsPanel({ onSessionExpired }: Props) {
             type="search"
             placeholder="Ex.: 267778"
             value={numberSearch}
-            disabled={changing !== null || editing !== null}
+            disabled={formSaving || downloading || changing !== null || editing !== null}
             onChange={(event) => setNumberSearch(event.target.value)}
           />
           {numberSearch && (
             <button
               type="button"
-              disabled={changing !== null || editing !== null}
+              disabled={formSaving || downloading || changing !== null || editing !== null}
               onClick={() => setNumberSearch('')}
             >
               Limpar pesquisa
@@ -199,7 +215,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
 
           <label htmlFor="status-filter">Status da devolução</label>
           <select
-            id="status-filter" disabled={(changing !== null || editing !== null)}
+            id="status-filter" disabled={formSaving || downloading || (changing !== null || editing !== null)}
             value={status}
             onChange={(event) => {
               setStatus(event.target.value as ReturnStatus | '')
@@ -214,14 +230,14 @@ export default function EventsPanel({ onSessionExpired }: Props) {
           </select>
           <button
             type="button"
-            disabled={loading || (changing !== null || editing !== null)}
+            disabled={formSaving || downloading || loading || (changing !== null || editing !== null)}
             onClick={() => setAttempt((value) => value + 1)}
           >
             Atualizar
           </button>
           <button
             type="button"
-            disabled={downloading || loading || (changing !== null || editing !== null)}
+            disabled={formSaving || downloading || downloading || loading || (changing !== null || editing !== null)}
             onClick={handleDownload}
           >
             {downloading ? 'Gerando PDF...' : 'Baixar PDF por status'}
@@ -232,6 +248,8 @@ export default function EventsPanel({ onSessionExpired }: Props) {
       {!loading && result && !result.error && changing === null && editing === null && (
         <EventRegistrationForm
           courses={result.courses}
+          disabled={downloading}
+          onBusyChange={handleFormBusy}
           onSessionExpired={onSessionExpired}
           onRegistered={(event) => {
             setActionError('')
@@ -252,6 +270,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
           key={`${editing.event.number}:${editing.materialCode}`}
           event={editing.event}
           materialCode={editing.materialCode}
+          onBusyChange={handleFormBusy}
           onSessionExpired={onSessionExpired}
           onCancel={() => setEditing(null)}
           onSaved={(updated) => {
@@ -312,7 +331,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
                         <button
                           type="button"
                           className="correction-action"
-                          disabled={loading || changing !== null || editing !== null}
+                          disabled={formSaving || downloading || loading || changing !== null || editing !== null}
                           aria-label={`Corrigir quantidades de ${item.materialCode} do evento ${event.number}`}
                           onClick={() => {
                             setActionError('')
@@ -341,7 +360,7 @@ export default function EventsPanel({ onSessionExpired }: Props) {
                           <button
                             type="button"
                             className="return-action"
-                            disabled={loading || (changing !== null || editing !== null)}
+                            disabled={formSaving || downloading || loading || (changing !== null || editing !== null)}
                             aria-label={`${
                               event.returnStatus === 'ENTREGUE'
                                 ? 'Reabrir devolução'

@@ -12,6 +12,7 @@ import './CoursesPanel.css'
 
 type Props = {
   onSessionExpired: () => void
+  onBusyChange?: (busy: boolean) => void
 }
 
 type Result = {
@@ -25,7 +26,10 @@ function normalizeSearch(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
 
-export default function CoursesPanel({ onSessionExpired }: Props) {
+export default function CoursesPanel({
+  onSessionExpired,
+  onBusyChange,
+}: Props) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all')
   const [attempt, setAttempt] = useState(0)
@@ -103,6 +107,7 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
 
     lock.current = true
     setSaving(true)
+    onBusyChange?.(true)
     setError('')
     setNotice('')
 
@@ -124,6 +129,7 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
     } finally {
       lock.current = false
       setSaving(false)
+      onBusyChange?.(false)
     }
   }
 
@@ -132,6 +138,7 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
 
     lock.current = true
     setSaving(true)
+    onBusyChange?.(true)
     setError('')
     setNotice('')
 
@@ -153,6 +160,7 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
     } finally {
       lock.current = false
       setSaving(false)
+      onBusyChange?.(false)
     }
   }
 
@@ -179,6 +187,7 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
 
     lock.current = true
     setSaving(true)
+    onBusyChange?.(true)
 
     try {
       const course = await registerCourse({
@@ -204,6 +213,7 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
     } finally {
       lock.current = false
       setSaving(false)
+      onBusyChange?.(false)
     }
   }
 
@@ -235,6 +245,7 @@ export default function CoursesPanel({ onSessionExpired }: Props) {
             <CourseCompositionForm
               key={editing.id}
               course={editing}
+              onBusyChange={onBusyChange}
               materials={result?.materials ?? []}
               onSessionExpired={onSessionExpired}
               onCancel={() => setEditing(null)}

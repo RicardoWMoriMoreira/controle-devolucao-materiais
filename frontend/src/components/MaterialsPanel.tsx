@@ -8,6 +8,7 @@ import './MaterialsPanel.css'
 
 type Props = {
   onSessionExpired: () => void
+  onBusyChange?: (busy: boolean) => void
 }
 
 type Result = {
@@ -20,7 +21,10 @@ function normalizeSearch(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
 
-export default function MaterialsPanel({ onSessionExpired }: Props) {
+export default function MaterialsPanel({
+  onSessionExpired,
+  onBusyChange,
+}: Props) {
   const [search, setSearch] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<Result | null>(null)
@@ -85,6 +89,7 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
 
     lock.current = true
     setBusy(true)
+    onBusyChange?.(true)
     setError('')
     setNotice('')
 
@@ -105,6 +110,7 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
     } finally {
       lock.current = false
       setBusy(false)
+      onBusyChange?.(false)
     }
   }
 
@@ -113,6 +119,7 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
 
     lock.current = true
     setBusy(true)
+    onBusyChange?.(true)
     setError('')
     setNotice('')
 
@@ -125,6 +132,7 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
     } finally {
       lock.current = false
       setBusy(false)
+      onBusyChange?.(false)
     }
   }
 
@@ -133,6 +141,7 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
 
     lock.current = true
     setBusy(true)
+    onBusyChange?.(true)
     setError('')
     setNotice('')
 
@@ -145,6 +154,7 @@ export default function MaterialsPanel({ onSessionExpired }: Props) {
     } finally {
       lock.current = false
       setBusy(false)
+      onBusyChange?.(false)
     }
   }
 

@@ -8,8 +8,10 @@ import './EventRegistrationForm.css'
 
 type Props = {
   courses: Course[]
+  disabled?: boolean
   onRegistered: (event: CourseEvent) => void
   onSessionExpired: () => void
+  onBusyChange?: (busy: boolean) => void
 }
 
 type Quantities = {
@@ -19,8 +21,10 @@ type Quantities = {
 
 export default function EventRegistrationForm({
   courses,
+  disabled = false,
   onRegistered,
   onSessionExpired,
+  onBusyChange,
 }: Props) {
   const [number, setNumber] = useState('')
   const [courseId, setCourseId] = useState('')
@@ -100,7 +104,7 @@ export default function EventRegistrationForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (lock.current) return
+    if (lock.current || disabled) return
 
     setError('')
 
@@ -137,6 +141,7 @@ export default function EventRegistrationForm({
 
     lock.current = true
     setSaving(true)
+    onBusyChange?.(true)
 
     try {
       const registered = await registerEvent({
@@ -163,6 +168,7 @@ export default function EventRegistrationForm({
     } finally {
       lock.current = false
       setSaving(false)
+      onBusyChange?.(false)
     }
   }
 
@@ -195,7 +201,7 @@ export default function EventRegistrationForm({
         <p>Nenhum curso ativo disponivel para cadastro.</p>
       ) : (
         <form onSubmit={handleSubmit}>
-          <fieldset disabled={saving}>
+          <fieldset disabled={saving || disabled}>
             <legend className="visually-hidden">Dados do novo evento</legend>
             <div className="registration-fields">
               <div>

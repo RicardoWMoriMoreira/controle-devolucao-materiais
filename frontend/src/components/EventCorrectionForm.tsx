@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { CourseEvent } from '../services/events'
 import { SessionExpiredError } from '../services/events'
@@ -10,6 +10,7 @@ type Props = {
   onSaved: (event: CourseEvent) => void
   onCancel: () => void
   onSessionExpired: () => void
+  onBusyChange?: (busy: boolean) => void
 }
 
 export default function EventCorrectionForm({
@@ -18,6 +19,7 @@ export default function EventCorrectionForm({
   onSaved,
   onCancel,
   onSessionExpired,
+  onBusyChange,
 }: Props) {
   const item = event.items.find((value) => value.materialCode === materialCode)
   const [received, setReceived] = useState(
@@ -54,6 +56,7 @@ export default function EventCorrectionForm({
 
     lock.current = true
     setSaving(true)
+    onBusyChange?.(true)
     setError('')
 
     try {
@@ -80,6 +83,7 @@ export default function EventCorrectionForm({
     } finally {
       lock.current = false
       setSaving(false)
+      onBusyChange?.(false)
     }
   }
 

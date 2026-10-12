@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Course, Material } from '../services/events'
 import { SessionExpiredError } from '../services/events'
@@ -10,6 +10,7 @@ type Props = {
   onSaved: (course: Course) => void
   onCancel: () => void
   onSessionExpired: () => void
+  onBusyChange?: (busy: boolean) => void
 }
 
 export default function CourseCompositionForm({
@@ -18,6 +19,7 @@ export default function CourseCompositionForm({
   onSaved,
   onCancel,
   onSessionExpired,
+  onBusyChange,
 }: Props) {
   const [selectedCodes, setSelectedCodes] = useState(course.materialCodes)
   const [saving, setSaving] = useState(false)
@@ -54,6 +56,7 @@ export default function CourseCompositionForm({
 
     lock.current = true
     setSaving(true)
+    onBusyChange?.(true)
 
     try {
       const updated = await updateCourseComposition(course.id, selectedCodes)
@@ -72,6 +75,7 @@ export default function CourseCompositionForm({
     } finally {
       lock.current = false
       setSaving(false)
+      onBusyChange?.(false)
     }
   }
 
