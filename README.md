@@ -125,10 +125,27 @@ No backend, com DB_PASSWORD configurada e banco de testes disponível:
 
     .\mvnw.cmd verify
 
-No frontend:
+No frontend, execute na pasta frontend:
 
+    npm.cmd test
     npm.cmd run build
     npm.cmd run lint
+
+Os testes de componentes usam Vitest, Testing Library e jsdom.
+As chamadas à API são simuladas nesses testes; não é necessário iniciar
+o backend nem disponibilizar o banco de dados.
+
+A cobertura inicial verifica a proteção de alterações não salvas
+na correção de quantidades: recusar ou confirmar o descarte,
+restaurar os valores originais e preservar o preenchimento após
+uma falha ao salvar.
+
+Para executar os testes continuamente durante o desenvolvimento:
+
+    npm.cmd run test:watch
+
+Encerre esse modo com Ctrl+C. O Vitest está configurado para executar
+com uma thread, opção validada no ambiente local.
 
 O backend gera o JAR em target.
 O frontend gera os arquivos de produção em dist.
