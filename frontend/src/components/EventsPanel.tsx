@@ -107,7 +107,7 @@ export default function EventsPanel({
     setActionError('')
 
     try {
-      await downloadEventReport(status)
+      await downloadEventReport(status, numberSearch)
     } catch (cause) {
       if (cause instanceof SessionExpiredError) {
         onSessionExpired()
@@ -240,7 +240,7 @@ export default function EventsPanel({
             disabled={formSaving || downloading || downloading || loading || (changing !== null || editing !== null)}
             onClick={handleDownload}
           >
-            {downloading ? 'Gerando PDF...' : 'Baixar PDF por status'}
+            {downloading ? 'Gerando PDF...' : 'Baixar PDF'}
           </button>
         </div>
       </div>
@@ -261,7 +261,7 @@ export default function EventsPanel({
 
       {searchedNumber && (
         <p className="search-note">
-          A pesquisa por número filtra a tabela. O PDF considera somente o status selecionado.
+          A tabela e o PDF consideram a pesquisa por número e o status selecionado.
         </p>
       )}
 

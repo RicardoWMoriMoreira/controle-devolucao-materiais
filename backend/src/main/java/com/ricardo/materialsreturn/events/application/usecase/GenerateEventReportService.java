@@ -24,4 +24,10 @@ public final class GenerateEventReportService implements GenerateEventReportUseC
         var reportData = preparation.prepare(status);
         return generator.generate(reportData);
     }
+
+    @Override
+    public byte[] generate(ReturnStatus status, String numberSearch) {
+        var reportData = preparation.prepare(status, numberSearch);
+        return generator.generate(reportData);
+    }
 }

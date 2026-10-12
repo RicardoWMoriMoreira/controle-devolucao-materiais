@@ -26,7 +26,20 @@ public final class PrepareEventReportService implements PrepareEventReportUseCas
 
     @Override
     public List<EventReportData> prepare(ReturnStatus status) {
-        var selectedEvents = events.findAll(status);
+        return prepare(status, null);
+    }
+
+    @Override
+    public List<EventReportData> prepare(ReturnStatus status, String numberSearch) {
+        String searchedNumber = numberSearch == null
+                ? ""
+                : numberSearch.strip().toLowerCase(java.util.Locale.ROOT);
+
+        var selectedEvents = events.findAll(status).stream()
+                .filter(event -> event.getNumber()
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .contains(searchedNumber))
+                .toList();
 
         if (selectedEvents.isEmpty()) {
             return List.of();

@@ -7,4 +7,6 @@ import java.util.List;
 public interface PrepareEventReportUseCase {
 
     List<EventReportData> prepare(ReturnStatus status);
+
+    List<EventReportData> prepare(ReturnStatus status, String numberSearch);
 }

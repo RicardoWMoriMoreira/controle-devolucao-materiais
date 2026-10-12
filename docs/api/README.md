@@ -262,8 +262,14 @@ Resposta:
 - Paginação conforme a altura das linhas e o espaço disponível.
 - Eventos grandes podem continuar em outras páginas, repetindo sua identificação.
 - Cabeçalho da tabela e numeração de páginas aparecem nas páginas do relatório.
-- A pesquisa por número na interface filtra apenas a tabela de eventos.
-  O PDF considera somente o filtro por status enviado à API.
+- A tabela da interface e o PDF combinam a pesquisa por número e o status selecionado.
+- O parâmetro opcional numberSearch procura um trecho do número do evento,
+  ignorando diferenças entre maiúsculas e minúsculas e espaços nas extremidades.
+- Sem pesquisa, ou com pesquisa vazia, o relatório considera apenas o status.
+- Sem correspondências para os filtros, o PDF informa a ausência de eventos.
+
+Exemplo de pesquisa combinada:
+GET /reports/events?status=NAO_ENTREGUE&numberSearch=300001
 
 ## Erros e tratamento no frontend
 

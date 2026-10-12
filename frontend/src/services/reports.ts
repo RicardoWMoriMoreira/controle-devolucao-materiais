@@ -1,12 +1,18 @@
-﻿import { SessionExpiredError } from './events'
+import { SessionExpiredError } from './events'
 import type { ReturnStatus } from './events'
 
 export async function downloadEventReport(
   status: ReturnStatus | '',
+  numberSearch = '',
 ): Promise<void> {
-  const query = status
-    ? `?${new URLSearchParams({ status })}`
-    : ''
+  const parameters = new URLSearchParams()
+
+  if (status) parameters.set('status', status)
+
+  const searchedNumber = numberSearch.trim()
+  if (searchedNumber) parameters.set('numberSearch', searchedNumber)
+
+  const query = parameters.size > 0 ? `?${parameters.toString()}` : ''
 
   const response = await fetch(`/api/reports/events${query}`, {
     credentials: 'include',
@@ -33,7 +39,7 @@ export async function downloadEventReport(
   const link = document.createElement('a')
 
   link.href = url
-  link.download = `devolucao-${status || 'TODOS'}.pdf`
+  link.download = `devolucao-${status || 'TODOS'}${searchedNumber ? '-pesquisa' : ''}.pdf`
   document.body.appendChild(link)
 
   try {

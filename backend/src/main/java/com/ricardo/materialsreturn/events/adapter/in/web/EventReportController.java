@@ -17,9 +17,12 @@ public class EventReportController {
 
     @GetMapping(produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> generate(
-            @RequestParam(required = false) ReturnStatus status
+            @RequestParam(required = false) ReturnStatus status,
+            @RequestParam(required = false) String numberSearch
     ) {
-        byte[] pdf = useCase.generate(status);
+        byte[] pdf = numberSearch == null || numberSearch.isBlank()
+                ? useCase.generate(status)
+                : useCase.generate(status, numberSearch);
 
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

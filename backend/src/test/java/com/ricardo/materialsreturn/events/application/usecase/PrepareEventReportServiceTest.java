@@ -10,6 +10,62 @@ import static org.mockito.Mockito.*;
 
 class PrepareEventReportServiceTest {
 
+    private void configureCatalogForSearch() {
+        when(catalog.findCourseName(courseId))
+                .thenReturn(Optional.of("Brigada"));
+        when(catalog.findMaterialDescriptions(Set.of("PR.0354")))
+                .thenReturn(Map.of("PR.0354", "Apostila"));
+    }
+
+    @Test
+    void shouldSearchByPartialNumberIgnoringCaseAndOuterSpaces() {
+        when(events.findAll(null)).thenReturn(List.of(
+                event("EVT-300001"), event("EVT-300002"), event("OUTRO-1")
+        ));
+        configureCatalogForSearch();
+
+        var report = service.prepare(null, " evt-300 ");
+
+        assertEquals(
+                List.of("EVT-300001", "EVT-300002"),
+                report.stream().map(item -> item.eventNumber()).toList()
+        );
+    }
+
+    @Test
+    void shouldCombineNumberSearchWithStatusSelection() {
+        when(events.findAll(ReturnStatus.NAO_ENTREGUE)).thenReturn(List.of(
+                event("300001"), event("400001")
+        ));
+        configureCatalogForSearch();
+
+        var report = service.prepare(ReturnStatus.NAO_ENTREGUE, "300");
+
+        assertEquals(1, report.size());
+        assertEquals("300001", report.getFirst().eventNumber());
+        verify(events).findAll(ReturnStatus.NAO_ENTREGUE);
+    }
+
+    @Test
+    void shouldKeepAllSelectedEventsWhenSearchIsBlank() {
+        when(events.findAll(null)).thenReturn(List.of(
+                event("300001"), event("400001")
+        ));
+        configureCatalogForSearch();
+
+        assertEquals(2, service.prepare(null, "   ").size());
+    }
+
+    @Test
+    void shouldAvoidCatalogLookupWhenNumberSearchHasNoMatches() {
+        when(events.findAll(ReturnStatus.NAO_ENTREGUE))
+                .thenReturn(List.of(event("300001")));
+
+        assertTrue(service.prepare(ReturnStatus.NAO_ENTREGUE, "999").isEmpty());
+
+        verifyNoInteractions(catalog);
+    }
+
     private final EventRepository events = mock(EventRepository.class);
     private final ReportCatalog catalog = mock(ReportCatalog.class);
     private final PrepareEventReportService service =

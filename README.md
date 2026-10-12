@@ -1,4 +1,4 @@
-﻿# Controle de Devolução de Materiais
+# Controle de Devolução de Materiais
 
 Sistema para cadastrar materiais e cursos, registrar eventos,
 acompanhar devoluções e gerar relatórios PDF.
@@ -84,8 +84,8 @@ Alterar a composição do curso preserva os itens de eventos anteriores.
 Inativar materiais ou cursos preserva o histórico.
 Reativar um curso não reativa seus materiais.
 
-A pesquisa por número filtra somente a tabela da interface.
-O PDF considera o filtro por status.
+A pesquisa por número e o filtro por status são combinados
+na tabela da interface e no relatório PDF.
 
 Trocar de seção limpa formulários ainda não enviados.
 Salve ou cancele antes de navegar.
