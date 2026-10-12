@@ -248,3 +248,73 @@ describe('App — operações pendentes', () => {
     expect(form.description).toHaveValue('Material de teste')
   })
 })
+
+describe('App — consulta de sessão', () => {
+  it('mostra o login quando não existe sessão autenticada', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValueOnce(null)
+
+    render(<App />)
+
+    expect(await screen.findByRole('button', {
+      name: 'Entrar',
+    })).toBeEnabled()
+    expect(screen.getByRole('textbox', { name: 'Usuario' })).toBeVisible()
+    expect(screen.getByLabelText('Senha')).toBeVisible()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', {
+      name: 'Tentar novamente',
+    })).not.toBeInTheDocument()
+    expect(listEvents).not.toHaveBeenCalled()
+    expect(listCourses).not.toHaveBeenCalled()
+    expect(listMaterials).not.toHaveBeenCalled()
+  })
+
+  it('mostra a opção de tentar novamente após falha de conexão', async () => {
+    vi.mocked(getCurrentUser).mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    )
+
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível conectar ao sistema. Confira se a API está ligada.',
+    )
+    expect(screen.getByRole('button', {
+      name: 'Tentar novamente',
+    })).toBeEnabled()
+    expect(screen.queryByRole('button', {
+      name: 'Entrar',
+    })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(listEvents).not.toHaveBeenCalled()
+  })
+
+  it('consulta a sessão novamente e abre o sistema após recuperação', async () => {
+    vi.mocked(getCurrentUser).mockRejectedValueOnce(
+      new Error('O sistema não respondeu em 10 segundos. Tente novamente.'),
+    )
+    const user = userEvent.setup()
+
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O sistema não respondeu em 10 segundos. Tente novamente.',
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Tentar novamente' }),
+    )
+
+    await screen.findByRole('heading', { name: 'Eventos' })
+
+    expect(getCurrentUser).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('ricardo', { selector: 'strong' })).toBeVisible()
+    expect(screen.getByRole('navigation', {
+      name: 'Seções do sistema',
+    })).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', {
+      name: 'Tentar novamente',
+    })).not.toBeInTheDocument()
+  })
+})

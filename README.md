@@ -161,6 +161,12 @@ de quantidades inválidas, a preservação dos dados após falha e
 a limpeza do formulário após sucesso. Também conferem os dados
 enviados ao serviço de cadastro.
 
+Os testes de sessão verificam a exibição do login quando não há
+usuário autenticado, a mensagem após falha de conexão e a recuperação
+ao tentar novamente. No serviço de autenticação, verificam respostas
+válidas, HTTP 401, erro HTTP, falha de rede e cancelamento da consulta
+após dez segundos. O limite de tempo usa relógio simulado nos testes.
+
 Para executar os testes continuamente durante o desenvolvimento:
 
     npm.cmd run test:watch
