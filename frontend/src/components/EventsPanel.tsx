@@ -290,6 +290,7 @@ export default function EventsPanel({
           event={editing.event}
           materialCode={editing.materialCode}
           materialDescription={materialNames.get(editing.materialCode)}
+          onDirtyChange={onDirtyChange}
           onBusyChange={handleFormBusy}
           onSessionExpired={onSessionExpired}
           onCancel={() => setEditing(null)}

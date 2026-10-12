@@ -12,6 +12,7 @@ type Props = {
   onCancel: () => void
   onSessionExpired: () => void
   onBusyChange?: (busy: boolean) => void
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 export default function EventCorrectionForm({
@@ -22,6 +23,7 @@ export default function EventCorrectionForm({
   onCancel,
   onSessionExpired,
   onBusyChange,
+  onDirtyChange,
 }: Props) {
   const item = event.items.find((value) => value.materialCode === materialCode)
   const [received, setReceived] = useState(
@@ -33,6 +35,38 @@ export default function EventCorrectionForm({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const lock = useRef(false)
+  const [originalReceived] = useState(String(item?.receivedQuantity ?? ''))
+  const [originalDistributed] = useState(String(item?.distributedQuantity ?? ''))
+
+  const dirty = received !== originalReceived
+    || distributed !== originalDistributed
+
+  function changeReceived(value: string) {
+    setReceived(value)
+    onDirtyChange?.(
+      value !== originalReceived
+        || distributed !== originalDistributed,
+    )
+  }
+
+  function changeDistributed(value: string) {
+    setDistributed(value)
+    onDirtyChange?.(
+      received !== originalReceived
+        || value !== originalDistributed,
+    )
+  }
+
+  function handleCancel() {
+    if (lock.current) return
+
+    if (dirty && !window.confirm(
+      'Há alterações não salvas. Deseja descartá-las?',
+    )) return
+
+    onDirtyChange?.(false)
+    onCancel()
+  }
 
   const receivedNumber = Number(received)
   const distributedNumber = Number(distributed)
@@ -70,6 +104,7 @@ export default function EventCorrectionForm({
           distributedQuantity: distributedNumber,
         },
       )
+      onDirtyChange?.(false)
       onSaved(updated)
     } catch (cause) {
       if (cause instanceof SessionExpiredError) {
@@ -113,7 +148,7 @@ export default function EventCorrectionForm({
                 required
                 autoFocus
                 value={received}
-                onChange={(change) => setReceived(change.target.value)}
+                onChange={(change) => changeReceived(change.target.value)}
               />
             </div>
             <div>
@@ -126,7 +161,7 @@ export default function EventCorrectionForm({
                 step="1"
                 required
                 value={distributed}
-                onChange={(change) => setDistributed(change.target.value)}
+                onChange={(change) => changeDistributed(change.target.value)}
               />
             </div>
           </div>
@@ -139,7 +174,7 @@ export default function EventCorrectionForm({
           <button type="submit">
             {saving ? 'Salvando...' : 'Salvar correção'}
           </button>
-          <button type="button" onClick={onCancel}>
+          <button type="button" onClick={handleCancel}>
             Cancelar
           </button>
         </fieldset>
