@@ -17,12 +17,14 @@ function App() {
   const [sessionAttempt, setSessionAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [operationBusy, setOperationBusy] = useState(false)
+  const [draftDirty, setDraftDirty] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
 
   const handleSessionExpired = useCallback(() => {
     setOperationBusy(false)
+    setDraftDirty(false)
     setUser(null)
     setPassword('')
     setError('Sua sessao expirou. Entre novamente.')
@@ -53,6 +55,21 @@ function App() {
     }
   }, [sessionAttempt])
 
+  useEffect(() => {
+    if (!draftDirty && !operationBusy) return
+
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+
+    return () => {
+      window.removeEventListener('beforeunload', warnBeforeLeaving)
+    }
+  }, [draftDirty, operationBusy])
+
   function retrySession() {
     setSessionError('')
     setChecking(true)
@@ -82,14 +99,30 @@ function App() {
     }
   }
 
+  function confirmDiscard(): boolean {
+    return !draftDirty || window.confirm(
+      'Há alterações não salvas. Deseja descartá-las?',
+    )
+  }
+
+  function changeSection(nextSection: Section) {
+    if (busy || operationBusy || nextSection === section) return
+    if (!confirmDiscard()) return
+
+    setDraftDirty(false)
+    setSection(nextSection)
+  }
+
   async function handleLogout() {
     if (busy || operationBusy) return
+    if (!confirmDiscard()) return
 
     setBusy(true)
     setError('')
 
     try {
       await logout()
+      setDraftDirty(false)
       setUser(null)
       setPassword('')
     } catch {
@@ -132,7 +165,7 @@ function App() {
               <button
                 type="button"
                 aria-pressed={section === 'events'}
-                onClick={() => setSection('events')}
+                onClick={() => changeSection('events')}
                 disabled={busy || operationBusy}
               >
                 Eventos
@@ -140,7 +173,7 @@ function App() {
               <button
                 type="button"
                 aria-pressed={section === 'materials'}
-                onClick={() => setSection('materials')}
+                onClick={() => changeSection('materials')}
                 disabled={busy || operationBusy}
               >
                 Materiais
@@ -148,7 +181,7 @@ function App() {
               <button
                 type="button"
                 aria-pressed={section === 'courses'}
-                onClick={() => setSection('courses')}
+                onClick={() => changeSection('courses')}
                 disabled={busy || operationBusy}
               >
                 Cursos
@@ -165,6 +198,7 @@ function App() {
 
             {section === 'events' && (
               <EventsPanel
+                onDirtyChange={setDraftDirty}
                 onSessionExpired={handleSessionExpired}
                 onBusyChange={setOperationBusy}
               />

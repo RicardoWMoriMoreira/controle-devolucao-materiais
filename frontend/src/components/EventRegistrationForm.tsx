@@ -12,6 +12,7 @@ type Props = {
   onRegistered: (event: CourseEvent) => void
   onSessionExpired: () => void
   onBusyChange?: (busy: boolean) => void
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 type Quantities = {
@@ -25,6 +26,7 @@ export default function EventRegistrationForm({
   onRegistered,
   onSessionExpired,
   onBusyChange,
+  onDirtyChange,
 }: Props) {
   const [number, setNumber] = useState('')
   const [courseId, setCourseId] = useState('')
@@ -81,7 +83,27 @@ export default function EventRegistrationForm({
   const selectedCourse = activeCourses.find((course) => course.id === courseId)
   const codes = selectedCourse?.materialCodes ?? []
 
+  function reportDraft(
+    nextNumber: string,
+    nextCourseId: string,
+    nextQuantities: Record<string, Quantities>,
+  ) {
+    const dirty = nextNumber !== ''
+      || nextCourseId !== ''
+      || Object.values(nextQuantities).some(
+        (value) => value.received !== '' || value.distributed !== '',
+      )
+
+    onDirtyChange?.(dirty)
+  }
+
+  function changeNumber(value: string) {
+    setNumber(value)
+    reportDraft(value, courseId, quantities)
+  }
+
   function selectCourse(id: string) {
+    reportDraft(number, id, {})
     setCourseId(id)
     setQuantities({})
     setError('')
@@ -92,14 +114,17 @@ export default function EventRegistrationForm({
     field: keyof Quantities,
     value: string,
   ) {
-    setQuantities((current) => ({
-      ...current,
+    const updated = {
+      ...quantities,
       [code]: {
-        received: current[code]?.received ?? '',
-        distributed: current[code]?.distributed ?? '',
+        received: quantities[code]?.received ?? '',
+        distributed: quantities[code]?.distributed ?? '',
         [field]: value,
       },
-    }))
+    }
+
+    setQuantities(updated)
+    reportDraft(number, courseId, updated)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -153,6 +178,7 @@ export default function EventRegistrationForm({
       setNumber('')
       setCourseId('')
       setQuantities({})
+      onDirtyChange?.(false)
       onRegistered(registered)
     } catch (cause) {
       if (cause instanceof SessionExpiredError) {
@@ -209,7 +235,7 @@ export default function EventRegistrationForm({
                 <input
                   id="event-number"
                   value={number}
-                  onChange={(event) => setNumber(event.target.value)}
+                  onChange={(event) => changeNumber(event.target.value)}
                   required
                 />
               </div>

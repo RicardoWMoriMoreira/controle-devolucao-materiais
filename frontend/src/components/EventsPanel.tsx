@@ -20,6 +20,7 @@ import './EventsPanel.css'
 type Props = {
   onSessionExpired: () => void
   onBusyChange?: (busy: boolean) => void
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 type Result = {
@@ -39,6 +40,7 @@ const statusLabels: Record<ReturnStatus, string> = {
 export default function EventsPanel({
   onSessionExpired,
   onBusyChange,
+  onDirtyChange,
 }: Props) {
   const [status, setStatus] = useState<ReturnStatus | ''>('')
   const [attempt, setAttempt] = useState(0)
@@ -56,6 +58,12 @@ export default function EventsPanel({
   const actionLock = useRef(false)
   const formLock = useRef(false)
   const [formSaving, setFormSaving] = useState(false)
+  const [registrationDirty, setRegistrationDirty] = useState(false)
+
+  const handleRegistrationDirty = useCallback((dirty: boolean) => {
+    setRegistrationDirty(dirty)
+    onDirtyChange?.(dirty)
+  }, [onDirtyChange])
 
   const handleFormBusy = useCallback((saving: boolean) => {
     formLock.current = saving
@@ -215,7 +223,7 @@ export default function EventsPanel({
 
           <label htmlFor="status-filter">Status da devolução</label>
           <select
-            id="status-filter" disabled={formSaving || downloading || (changing !== null || editing !== null)}
+            id="status-filter" disabled={registrationDirty || formSaving || downloading || (changing !== null || editing !== null)}
             value={status}
             onChange={(event) => {
               setStatus(event.target.value as ReturnStatus | '')
@@ -230,8 +238,11 @@ export default function EventsPanel({
           </select>
           <button
             type="button"
-            disabled={formSaving || downloading || loading || (changing !== null || editing !== null)}
-            onClick={() => setAttempt((value) => value + 1)}
+            disabled={registrationDirty || formSaving || downloading || loading || (changing !== null || editing !== null)}
+            onClick={() => {
+              if (registrationDirty) return
+              setAttempt((value) => value + 1)
+            }}
           >
             Atualizar
           </button>
@@ -248,6 +259,7 @@ export default function EventsPanel({
       {!loading && result && !result.error && changing === null && editing === null && (
         <EventRegistrationForm
           courses={result.courses}
+          onDirtyChange={handleRegistrationDirty}
           disabled={downloading}
           onBusyChange={handleFormBusy}
           onSessionExpired={onSessionExpired}
@@ -257,6 +269,13 @@ export default function EventsPanel({
             setAttempt((value) => value + 1)
           }}
         />
+      )}
+
+      {registrationDirty && (
+        <p role="status">
+          Há um cadastro de evento não salvo. Conclua o cadastro ou troque
+          de seção para descartá-lo. O download do PDF permanece disponível.
+        </p>
       )}
 
       {searchedNumber && (
@@ -332,7 +351,7 @@ export default function EventsPanel({
                         <button
                           type="button"
                           className="correction-action"
-                          disabled={formSaving || downloading || loading || changing !== null || editing !== null}
+                          disabled={registrationDirty || formSaving || downloading || loading || changing !== null || editing !== null}
                           aria-label={`Corrigir quantidades de ${item.materialCode} do evento ${event.number}`}
                           onClick={() => {
                             setActionError('')
@@ -361,7 +380,7 @@ export default function EventsPanel({
                           <button
                             type="button"
                             className="return-action"
-                            disabled={formSaving || downloading || loading || (changing !== null || editing !== null)}
+                            disabled={registrationDirty || formSaving || downloading || loading || (changing !== null || editing !== null)}
                             aria-label={`${
                               event.returnStatus === 'ENTREGUE'
                                 ? 'Reabrir devolução'
