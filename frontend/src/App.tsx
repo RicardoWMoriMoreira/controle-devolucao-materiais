@@ -7,7 +7,10 @@ import MaterialsPanel from './components/MaterialsPanel'
 import CoursesPanel from './components/CoursesPanel'
 import './App.css'
 
+type Section = 'events' | 'materials' | 'courses'
+
 function App() {
+  const [section, setSection] = useState<Section>('events')
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [checking, setChecking] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -51,6 +54,7 @@ function App() {
 
     try {
       const currentUser = await login(username.trim(), password)
+      setSection('events')
       setUser(currentUser)
     } catch (cause) {
       setError(
@@ -91,14 +95,60 @@ function App() {
           <p role="status">Verificando sua sessao...</p>
         ) : user ? (
           <>
-            <p>Bem-vindo, <strong>{user.username}</strong>.</p>
-            <EventsPanel onSessionExpired={handleSessionExpired} />
-            <MaterialsPanel onSessionExpired={handleSessionExpired} />
-            <CoursesPanel onSessionExpired={handleSessionExpired} />
+            <div className="dashboard-header">
+              <p>Bem-vindo, <strong>{user.username}</strong>.</p>
+              <button
+                type="button"
+                className="logout-button"
+                onClick={handleLogout}
+                disabled={busy}
+              >
+                {busy ? 'Saindo...' : 'Sair'}
+              </button>
+            </div>
+
+            <nav className="dashboard-nav" aria-label="Seções do sistema">
+              <button
+                type="button"
+                aria-pressed={section === 'events'}
+                onClick={() => setSection('events')}
+                disabled={busy}
+              >
+                Eventos
+              </button>
+              <button
+                type="button"
+                aria-pressed={section === 'materials'}
+                onClick={() => setSection('materials')}
+                disabled={busy}
+              >
+                Materiais
+              </button>
+              <button
+                type="button"
+                aria-pressed={section === 'courses'}
+                onClick={() => setSection('courses')}
+                disabled={busy}
+              >
+                Cursos
+              </button>
+            </nav>
+
+            <p className="navigation-hint">
+              Salve ou cancele suas alterações antes de trocar de seção.
+            </p>
+
             {error && <p className="error" role="alert">{error}</p>}
-            <button onClick={handleLogout} disabled={busy}>
-              {busy ? 'Saindo...' : 'Sair'}
-            </button>
+
+            {section === 'events' && (
+              <EventsPanel onSessionExpired={handleSessionExpired} />
+            )}
+            {section === 'materials' && (
+              <MaterialsPanel onSessionExpired={handleSessionExpired} />
+            )}
+            {section === 'courses' && (
+              <CoursesPanel onSessionExpired={handleSessionExpired} />
+            )}
           </>
         ) : (
           <>
@@ -141,4 +191,3 @@ function App() {
 }
 
 export default App
-
