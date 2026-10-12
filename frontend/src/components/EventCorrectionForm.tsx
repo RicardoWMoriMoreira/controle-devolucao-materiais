@@ -7,6 +7,7 @@ import { correctEventQuantities } from '../services/eventCorrections'
 type Props = {
   event: CourseEvent
   materialCode: string
+  materialDescription?: string
   onSaved: (event: CourseEvent) => void
   onCancel: () => void
   onSessionExpired: () => void
@@ -16,6 +17,7 @@ type Props = {
 export default function EventCorrectionForm({
   event,
   materialCode,
+  materialDescription,
   onSaved,
   onCancel,
   onSessionExpired,
@@ -92,6 +94,9 @@ export default function EventCorrectionForm({
       <h3 id="correction-title">Corrigir quantidades</h3>
       <p>
         Evento <strong>{event.number}</strong> · Material <strong>{materialCode}</strong>
+        <span className="event-material-description">
+          {materialDescription ?? 'Descrição indisponível'}
+        </span>
       </p>
       <form onSubmit={handleSubmit}>
         <fieldset disabled={saving}>
