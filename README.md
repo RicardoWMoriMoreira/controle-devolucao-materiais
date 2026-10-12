@@ -135,10 +135,14 @@ Os testes de componentes usam Vitest, Testing Library e jsdom.
 As chamadas à API são simuladas nesses testes; não é necessário iniciar
 o backend nem disponibilizar o banco de dados.
 
-A cobertura inicial verifica a proteção de alterações não salvas
-na correção de quantidades: recusar ou confirmar o descarte,
-restaurar os valores originais e preservar o preenchimento após
-uma falha ao salvar.
+Os testes verificam a proteção de alterações não salvas na correção
+de quantidades e na edição da composição de cursos: recusar ou
+confirmar o descarte, restaurar os valores originais e preservar
+o preenchimento após uma falha ao salvar.
+
+Na composição, também verificam que trocar materiais mantendo
+a mesma quantidade é uma alteração e que restaurar os materiais
+originais em outra ordem remove o aviso.
 
 Para executar os testes continuamente durante o desenvolvimento:
 
