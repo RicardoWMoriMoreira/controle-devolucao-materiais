@@ -127,6 +127,13 @@ No backend, com DB_PASSWORD configurada e banco de testes disponível:
 
 No frontend, execute na pasta frontend:
 
+    npm.cmd run check
+
+Esse comando executa testes, build e lint, nessa ordem.
+Se uma etapa falhar, as seguintes não são executadas.
+
+Para executar uma verificação individual:
+
     npm.cmd test
     npm.cmd run build
     npm.cmd run lint
