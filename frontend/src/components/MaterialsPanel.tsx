@@ -9,6 +9,7 @@ import './MaterialsPanel.css'
 type Props = {
   onSessionExpired: () => void
   onBusyChange?: (busy: boolean) => void
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 type Result = {
@@ -24,6 +25,7 @@ function normalizeSearch(value: string): string {
 export default function MaterialsPanel({
   onSessionExpired,
   onBusyChange,
+  onDirtyChange,
 }: Props) {
   const [search, setSearch] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -65,6 +67,33 @@ export default function MaterialsPanel({
     return () => controller.abort()
   }, [attempt, onSessionExpired])
 
+  function reportDraft(
+    nextCode: string,
+    nextDescription: string,
+    nextType: MaterialType,
+  ) {
+    onDirtyChange?.(
+      nextCode !== ''
+        || nextDescription !== ''
+        || nextType !== 'APOSTILA',
+    )
+  }
+
+  function changeCode(value: string) {
+    setCode(value)
+    reportDraft(value, description, type)
+  }
+
+  function changeDescription(value: string) {
+    setDescription(value)
+    reportDraft(code, value, type)
+  }
+
+  function changeType(value: MaterialType) {
+    setType(value)
+    reportDraft(code, description, value)
+  }
+
   function showError(cause: unknown) {
     if (cause instanceof SessionExpiredError) {
       onSessionExpired()
@@ -103,6 +132,7 @@ export default function MaterialsPanel({
       setCode('')
       setDescription('')
       setType('APOSTILA')
+      onDirtyChange?.(false)
       setNotice(`Material ${material.code} cadastrado. A lista respeita o filtro selecionado.`)
       setAttempt((value) => value + 1)
     } catch (cause) {
@@ -186,7 +216,7 @@ export default function MaterialsPanel({
             value={code}
             maxLength={100}
             required
-            onChange={(event) => setCode(event.target.value)}
+            onChange={(event) => changeCode(event.target.value)}
           />
 
           <label htmlFor="material-description">Nome / descrição</label>
@@ -194,14 +224,14 @@ export default function MaterialsPanel({
             id="material-description"
             value={description}
             required
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => changeDescription(event.target.value)}
           />
 
           <label htmlFor="material-type">Tipo</label>
           <select
             id="material-type"
             value={type}
-            onChange={(event) => setType(event.target.value as MaterialType)}
+            onChange={(event) => changeType(event.target.value as MaterialType)}
           >
             <option value="APOSTILA">Apostila</option>
             <option value="KIT_ESTOJO">Kit estojo</option>

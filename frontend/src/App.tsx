@@ -205,6 +205,7 @@ function App() {
             )}
             {section === 'materials' && (
               <MaterialsPanel
+                onDirtyChange={setDraftDirty}
                 onSessionExpired={handleSessionExpired}
                 onBusyChange={setOperationBusy}
               />
