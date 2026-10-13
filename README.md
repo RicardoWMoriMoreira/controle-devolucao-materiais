@@ -265,6 +265,34 @@ para autenticar pela interface, utilize o endereço HTTPS.
 O PostgreSQL Docker possui banco e volume próprios, separados do banco
 local. Sua porta não é publicada no Windows.
 
+### Verificação de saúde
+
+O Compose verifica se o backend responde HTTP 401 em /auth/me
+sem autenticação. Essa resposta é esperada para esse endpoint protegido.
+A consulta não usa credenciais nem cria sessão.
+
+O teste ocorre a cada 10 segundos, com limite de 5 segundos para
+a consulta e tolerância inicial de 30 segundos. Após cinco falhas
+consecutivas fora desse período, o backend é marcado como unhealthy.
+
+Essa verificação confirma a resposta HTTP, mas não valida a conexão
+com o banco nem o fluxo completo de login.
+
+Na inicialização, o frontend aguarda o backend ficar healthy.
+Quando o Compose atualiza ou reinicia explicitamente o backend,
+a dependência restart: true também reinicia o frontend.
+
+O estado unhealthy, sozinho, não reinicia automaticamente o contêiner.
+O frontend ainda não possui healthcheck próprio.
+
+Para iniciar e aguardar os serviços:
+
+    docker compose -f compose.yaml -f compose.https.yaml up -d --wait --wait-timeout 90
+
+Consulte os estados com:
+
+    docker compose -f compose.yaml -f compose.https.yaml ps
+
 ### Primeiro usuário
 
 O banco novo não possui usuário de login. Com COMPOSE_DB_PASSWORD

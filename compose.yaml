@@ -25,6 +25,15 @@ services:
       DB_USERNAME: materials_app
       DB_PASSWORD: ${COMPOSE_DB_PASSWORD:?Configure COMPOSE_DB_PASSWORD}
       PORT: "8080"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test "$$(curl --noproxy '*' -s --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/auth/me)" = "401"
+      interval: 10s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
     ports:
       - "127.0.0.1:8082:8080"
     depends_on:
@@ -38,7 +47,9 @@ services:
     ports:
       - "127.0.0.1:8083:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+        restart: true
 
 volumes:
   database_data:
