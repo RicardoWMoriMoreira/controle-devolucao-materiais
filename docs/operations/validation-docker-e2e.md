@@ -66,8 +66,11 @@ DOCKER-COMP-002 foi utilizado para validar o novo evento com dois materiais.
 
 ### Pendências identificadas
 
-- Uma mensagem de duplicidade anterior permaneceu visível após alterar
-  o número do evento. Revisar a limpeza das mensagens durante a edição.
+- A mensagem antiga de erro foi corrigida: editar o número, recebido
+  ou entregue aos alunos remove o aviso, preservando os demais dados.
+  A correção foi validada manualmente no Docker HTTPS em 13/10/2026
+  e por três testes de regressão. Os 37 testes, build e lint passaram
+  no Windows e durante o build Docker.
 - A recusa de quantidade inválida foi observada na validação do navegador;
   esta rodada não comprova isoladamente a recusa pela API.
 - Demais campos inválidos e duplicidades de materiais precisam de

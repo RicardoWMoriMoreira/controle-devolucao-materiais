@@ -99,6 +99,7 @@ export default function EventRegistrationForm({
 
   function changeNumber(value: string) {
     setNumber(value)
+    setError('')
     reportDraft(value, courseId, quantities)
   }
 
@@ -124,6 +125,7 @@ export default function EventRegistrationForm({
     }
 
     setQuantities(updated)
+    setError('')
     reportDraft(number, courseId, updated)
   }
 

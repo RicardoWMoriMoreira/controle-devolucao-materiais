@@ -230,3 +230,59 @@ describe('EventRegistrationForm — cadastro de eventos', () => {
     })).toHaveValue(null)
   })
 })
+
+describe('EventRegistrationForm — limpeza de erros', () => {
+  it.each(['numero', 'recebido', 'entregue'] as const)(
+    'remove o erro ao editar %s e preserva os demais dados do rascunho',
+    async (field) => {
+      vi.mocked(registerEvent).mockRejectedValueOnce(
+        new Error('Ja existe um evento com este numero.'),
+      )
+      const form = await fillDraft()
+
+      await form.user.click(
+        screen.getByRole('button', { name: 'Cadastrar evento' }),
+      )
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Ja existe um evento com este numero.',
+      )
+
+      const input = field === 'numero'
+        ? form.number
+        : field === 'recebido'
+          ? form.receivedInput
+          : form.distributedInput
+
+      await form.user.clear(input)
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+      const value = field === 'numero'
+        ? 'EVT-002'
+        : field === 'recebido'
+          ? '22'
+          : '16'
+
+      await form.user.type(input, value)
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(form.number).toHaveValue(
+        field === 'numero' ? 'EVT-002' : ' EVT-001 ',
+      )
+      expect(form.course).toHaveValue('course-a')
+      expect(form.receivedInput).toHaveValue(
+        field === 'recebido' ? 22 : 20,
+      )
+      expect(form.distributedInput).toHaveValue(
+        field === 'entregue' ? 16 : 15,
+      )
+      expect(registerEvent).toHaveBeenCalledTimes(1)
+      expect(form.onRegistered).not.toHaveBeenCalled()
+      expect(form.onDirtyChange).toHaveBeenLastCalledWith(true)
+      expect(screen.getByRole('button', {
+        name: 'Cadastrar evento',
+      })).toBeEnabled()
+    },
+  )
+})
