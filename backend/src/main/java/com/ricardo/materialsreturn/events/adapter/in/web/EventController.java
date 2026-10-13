@@ -90,7 +90,9 @@ public class EventController {
                 number,
                 materialCode,
                 request.receivedQuantity(),
-                request.distributedQuantity()
+                request.distributedQuantity(),
+                request.expectedReceivedQuantity(),
+                request.expectedDistributedQuantity()
         ));
     }
 }

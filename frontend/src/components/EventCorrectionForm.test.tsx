@@ -122,7 +122,12 @@ describe('EventCorrectionForm — alterações não salvas', () => {
     expect(correctEventQuantities).toHaveBeenCalledExactlyOnceWith(
       '267776',
       'PR.0354',
-      { receivedQuantity: 21, distributedQuantity: 15 },
+      {
+        receivedQuantity: 21,
+        distributedQuantity: 15,
+        expectedReceivedQuantity: 20,
+        expectedDistributedQuantity: 15,
+      },
     )
     expect(form.received).toHaveValue(21)
     expect(form.distributed).toHaveValue(15)
@@ -132,6 +137,88 @@ describe('EventCorrectionForm — alterações não salvas', () => {
     expect(form.onCancel).not.toHaveBeenCalled()
     expect(form.onDirtyChange).toHaveBeenLastCalledWith(true)
     expect(form.onBusyChange).toHaveBeenCalledWith(true)
+    expect(form.onBusyChange).toHaveBeenLastCalledWith(false)
+  })
+})
+
+describe('EventCorrectionForm — quantidades originais', () => {
+  it('envia os valores da abertura ao salvar as novas quantidades', async () => {
+    const updated: CourseEvent = {
+      ...event,
+      items: [{
+        materialCode: 'PR.0354',
+        receivedQuantity: 22,
+        distributedQuantity: 16,
+        returnQuantity: 6,
+      }],
+    }
+    vi.mocked(correctEventQuantities).mockResolvedValueOnce(updated)
+    const form = renderForm()
+
+    await form.user.clear(form.received)
+    await form.user.type(form.received, '22')
+    await form.user.clear(form.distributed)
+    await form.user.type(form.distributed, '16')
+    await form.user.click(
+      screen.getByRole('button', { name: 'Salvar correção' }),
+    )
+
+    expect(correctEventQuantities).toHaveBeenCalledExactlyOnceWith(
+      '267776',
+      'PR.0354',
+      {
+        receivedQuantity: 22,
+        distributedQuantity: 16,
+        expectedReceivedQuantity: 20,
+        expectedDistributedQuantity: 15,
+      },
+    )
+    expect(form.onSaved).toHaveBeenCalledExactlyOnceWith(updated)
+    expect(form.onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it('mantém os valores originais e o rascunho após conflito e nova tentativa', async () => {
+    vi.mocked(correctEventQuantities).mockRejectedValue(
+      new Error('O evento mudou ou não permite correção. Atualize a lista.'),
+    )
+    const form = renderForm()
+
+    await form.user.clear(form.received)
+    await form.user.type(form.received, '22')
+    await form.user.click(
+      screen.getByRole('button', { name: 'Salvar correção' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O evento mudou ou não permite correção.',
+    )
+    expect(form.received).toHaveValue(22)
+    expect(form.distributed).toHaveValue(15)
+    expect(form.onSaved).not.toHaveBeenCalled()
+    expect(form.onDirtyChange).toHaveBeenLastCalledWith(true)
+
+    await form.user.clear(form.distributed)
+    await form.user.type(form.distributed, '16')
+    await form.user.click(
+      screen.getByRole('button', { name: 'Salvar correção' }),
+    )
+
+    expect(correctEventQuantities).toHaveBeenCalledTimes(2)
+    expect(correctEventQuantities).toHaveBeenNthCalledWith(
+      2,
+      '267776',
+      'PR.0354',
+      {
+        receivedQuantity: 22,
+        distributedQuantity: 16,
+        expectedReceivedQuantity: 20,
+        expectedDistributedQuantity: 15,
+      },
+    )
+    expect(form.received).toHaveValue(22)
+    expect(form.distributed).toHaveValue(16)
+    expect(form.onSaved).not.toHaveBeenCalled()
+    expect(form.onDirtyChange).toHaveBeenLastCalledWith(true)
     expect(form.onBusyChange).toHaveBeenLastCalledWith(false)
   })
 })

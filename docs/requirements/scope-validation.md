@@ -39,6 +39,8 @@ Não cria novas rotas, regras ou identificadores RF.
 - A quantidade a devolver é calculada pela API.
 - Consultar eventos e filtrar por situação.
 - Corrigir quantidades e recalcular saldo e situação.
+- Exigir as quantidades originais do material na correção e recusar
+  com 409 quando elas diferirem dos valores atuais.
 - Para corrigir evento Entregue, primeiro reabrir a devolução.
 
 ## Devoluções

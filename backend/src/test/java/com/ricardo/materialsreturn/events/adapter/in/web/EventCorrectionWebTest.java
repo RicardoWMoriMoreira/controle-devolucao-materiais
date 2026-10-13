@@ -76,7 +76,7 @@ class EventCorrectionWebTest {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"receivedQuantity":20,"distributedQuantity":15}
+                                {"receivedQuantity":20,"distributedQuantity":15,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.number").value("WEB-001"))
@@ -98,7 +98,7 @@ class EventCorrectionWebTest {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"receivedQuantity":20,"distributedQuantity":21}
+                                {"receivedQuantity":20,"distributedQuantity":21,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(
@@ -117,7 +117,7 @@ class EventCorrectionWebTest {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"receivedQuantity":-1,"distributedQuantity":0}
+                                {"receivedQuantity":-1,"distributedQuantity":0,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("receivedQuantity"))
@@ -134,7 +134,7 @@ class EventCorrectionWebTest {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"receivedQuantity":20}
+                                {"receivedQuantity":20,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("distributedQuantity"))
@@ -153,7 +153,7 @@ class EventCorrectionWebTest {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"receivedQuantity":20,"distributedQuantity":15}
+                                {"receivedQuantity":20,"distributedQuantity":15,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(
@@ -172,7 +172,7 @@ class EventCorrectionWebTest {
                         .with(user("ricardo"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"receivedQuantity":20,"distributedQuantity":15}
+                                {"receivedQuantity":20,"distributedQuantity":15,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
                                 """))
                 .andExpect(status().isForbidden());
 
@@ -185,7 +185,7 @@ class EventCorrectionWebTest {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"receivedQuantity":20,"distributedQuantity":15}
+                                {"receivedQuantity":20,"distributedQuantity":15,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
                                 """))
                 .andExpect(status().isUnauthorized());
 
@@ -241,5 +241,47 @@ class EventCorrectionWebTest {
                             .build()
             );
         }
+    }
+
+    @Test
+    void shouldReturnConflictForOutdatedBrowserQuantities() throws Exception {
+        mvc.perform(patch(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "receivedQuantity":20,
+                                  "distributedQuantity":15,
+                                  "expectedReceivedQuantity":20,
+                                  "expectedDistributedQuantity":10
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.detail").value(
+                        "As quantidades mudaram. Consulte o evento antes de tentar novamente."));
+
+        verify(repository, never()).correctIfUnchanged(any(), any());
+        assertEquals(11, original.getItems().getFirst().getDistributedQuantity());
+    }
+
+    @Test
+    void shouldRequireOriginalQuantitiesBeforeAccessingRepository() throws Exception {
+        mvc.perform(patch(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"receivedQuantity":20,"distributedQuantity":15}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field").value(
+                        org.hamcrest.Matchers.hasItems(
+                                "expectedReceivedQuantity",
+                                "expectedDistributedQuantity"
+                        )));
+
+        verifyNoInteractions(repository);
     }
 }

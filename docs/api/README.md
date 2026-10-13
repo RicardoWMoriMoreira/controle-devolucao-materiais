@@ -172,7 +172,7 @@ Filtros:
 | GET | /events/{number} | Sem corpo | 200: Event; 404 se ausente |
 | POST | /events/{number}/return | Sem corpo | 200: Event |
 | POST | /events/{number}/return/reopen | Sem corpo | 200: Event |
-| PATCH | /events/{number}/items/{materialCode}/quantities | receivedQuantity, distributedQuantity | 200: Event |
+| PATCH | /events/{number}/items/{materialCode}/quantities | receivedQuantity, distributedQuantity, expectedReceivedQuantity, expectedDistributedQuantity | 200: Event |
 
 Cadastro de um evento para um curso composto apenas por PR.0354:
 
@@ -211,7 +211,12 @@ Resposta Event:
 Correção de quantidades:
 
 ```json
-{"receivedQuantity": 20, "distributedQuantity": 15}
+{
+  "receivedQuantity": 20,
+  "distributedQuantity": 15,
+  "expectedReceivedQuantity": 20,
+  "expectedDistributedQuantity": 11
+}
 ```
 
 Regras:
@@ -228,6 +233,18 @@ Regras:
 - Transições incompatíveis com o estado atual retornam 409.
 - Para corrigir um evento ENTREGUE, primeiro reabrir a devolução.
 - Uma correção recalcula as quantidades a devolver e o status.
+- O PATCH exige expectedReceivedQuantity e expectedDistributedQuantity:
+  são as quantidades do material quando o formulário foi aberto.
+- Os valores originais são obrigatórios, inteiros e não negativos;
+  expectedDistributedQuantity não pode superar expectedReceivedQuantity.
+- Se as quantidades atuais do material diferirem dos valores originais
+  enviados, a correção é recusada com 409, sem sobrescrever os dados atuais.
+- Após conflito, consulte novamente o evento antes de enviar outra correção.
+- Clientes que não enviam os campos originais recebem 400.
+  Backend e frontend devem ser atualizados juntos.
+- A comparação usa os valores do material, sem um contador de versão.
+  Não detecta uma mudança seguida de restauração aos mesmos valores,
+  nem uma mudança anterior somente em outro material do evento.
 - Conflito detectado por alteração concorrente retorna 409.
 
 Status disponíveis:

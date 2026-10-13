@@ -1,10 +1,12 @@
-﻿import { getCsrf } from './auth'
+import { getCsrf } from './auth'
 import { SessionExpiredError } from './events'
 import type { CourseEvent } from './events'
 
 export type CorrectQuantitiesInput = {
   receivedQuantity: number
   distributedQuantity: number
+  expectedReceivedQuantity: number
+  expectedDistributedQuantity: number
 }
 
 async function validationMessage(response: Response): Promise<string> {

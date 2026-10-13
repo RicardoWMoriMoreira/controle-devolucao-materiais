@@ -100,8 +100,44 @@ DOCKER-COMP-002 foi utilizado para validar o novo evento com dois materiais.
   Esse total inclui o teste demonstrativo SevenEventsReportTest,
   que permanece fora do versionamento.
 - Essa evidência automatizada é separada da homologação manual Docker.
-  Demais conflitos continuam pendentes. A proteção contra um formulário
-  antigo aberto no navegador não foi implementada por esses testes.
+  Demais conflitos continuam pendentes. O teste de transações simultâneas
+  cobre a gravação no banco; a proteção do formulário foi validada
+  separadamente na rodada descrita abaixo.
 
 Esta rodada amplia a homologação manual local; não representa aprovação
 de segurança, execução bem-sucedida da CI ou homologação em produção.
+
+## Correção com formulário desatualizado
+
+- Data da confirmação: 13/10/2026.
+- Ambiente manual: Docker HTTPS em https://localhost:8443.
+- Execução manual por Ricardo Moreira; etapas 1 a 7 confirmadas.
+- Evento: DOCKER-CONFLITO-001.
+- Curso: Curso validação Docker.
+
+Duas abas abriram a correção do mesmo material com 20 recebidos
+e 10 entregues aos alunos. A primeira salvou a entrega de 12 unidades,
+resultando em 8 a devolver.
+
+A segunda tentou salvar 11 unidades entregues com as quantidades
+originais da abertura. A operação foi recusada por conflito e o rascunho
+foi preservado. Após atualizar a consulta, permaneceram os valores
+20 recebidos, 12 entregues e 8 a devolver. Cancelar o rascunho e reabrir
+a correção mostrou os dados atuais.
+
+A API exige expectedReceivedQuantity e expectedDistributedQuantity.
+Os testes do serviço e da camada web verificaram a recusa dos valores
+originais desatualizados; a camada web também verificou a obrigatoriedade
+dos novos campos. Os testes do formulário verificaram o envio e a
+preservação desses valores após conflito e nova tentativa.
+
+Validações concluídas:
+- Backend local: 178 testes, sem falhas ou erros, e JAR gerado.
+- Frontend local: 39 testes, build e lint aprovados.
+- Build Docker: backend compilado e 39 testes, build e lint do frontend
+  aprovados; imagens atualizadas juntas.
+
+O total local do backend inclui SevenEventsReportTest, fora do versionamento.
+A comparação protege o material editado por seus valores originais.
+Não detecta mudanças revertidas aos mesmos valores nem mudanças anteriores
+somente em outros materiais. Não equivale a versionamento completo do evento.

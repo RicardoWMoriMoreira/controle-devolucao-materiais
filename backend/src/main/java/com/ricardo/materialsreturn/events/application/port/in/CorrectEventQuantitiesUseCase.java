@@ -8,6 +8,8 @@ public interface CorrectEventQuantitiesUseCase {
             String number,
             String materialCode,
             int receivedQuantity,
-            int distributedQuantity
+            int distributedQuantity,
+            int expectedReceivedQuantity,
+            int expectedDistributedQuantity
     );
 }

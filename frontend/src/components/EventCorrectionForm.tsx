@@ -102,6 +102,8 @@ export default function EventCorrectionForm({
         {
           receivedQuantity: receivedNumber,
           distributedQuantity: distributedNumber,
+          expectedReceivedQuantity: Number(originalReceived),
+          expectedDistributedQuantity: Number(originalDistributed),
         },
       )
       onDirtyChange?.(false)
