@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringJUnitWebConfig(classes = {
         SecurityConfiguration.class,
+        com.ricardo.materialsreturn.configuration.JsonConfiguration.class,
         EventController.class,
         EventExceptionHandler.class,
         EventCorrectionWebTest.TestConfiguration.class
@@ -190,6 +191,54 @@ class EventCorrectionWebTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(repository);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest(name = "{0}: {1}")
+    @org.junit.jupiter.params.provider.MethodSource("invalidJsonConversions")
+    void shouldRejectInvalidJsonConversion(
+            String field,
+            String value,
+            String requestBody
+    ) throws Exception {
+        mvc.perform(patch(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(repository);
+        assertEquals(20, original.getItems().getFirst().getReceivedQuantity());
+        assertEquals(11, original.getItems().getFirst().getDistributedQuantity());
+    }
+
+    static java.util.stream.Stream<
+            org.junit.jupiter.params.provider.Arguments
+    > invalidJsonConversions() {
+        String validBody = """
+                {"receivedQuantity":20,"distributedQuantity":15,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
+                """;
+
+        var fields = java.util.Map.of(
+                "receivedQuantity", "20",
+                "distributedQuantity", "15",
+                "expectedReceivedQuantity", "20",
+                "expectedDistributedQuantity", "11"
+        );
+
+        return fields.entrySet().stream().flatMap(entry ->
+                java.util.stream.Stream.of("20.5", "2147483648")
+                        .map(value ->
+                                org.junit.jupiter.params.provider.Arguments.of(
+                                        entry.getKey(),
+                                        value,
+                                        validBody.replace(
+                                                "\"" + entry.getKey() + "\":" + entry.getValue(),
+                                                "\"" + entry.getKey() + "\":" + value
+                                        )
+                                )
+                        )
+        );
     }
 
     @Configuration

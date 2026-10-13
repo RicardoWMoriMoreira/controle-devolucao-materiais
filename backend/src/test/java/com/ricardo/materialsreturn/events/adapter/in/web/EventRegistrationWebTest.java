@@ -40,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringJUnitWebConfig(classes = {
         SecurityConfiguration.class,
+        com.ricardo.materialsreturn.configuration.JsonConfiguration.class,
         EventController.class,
         EventExceptionHandler.class,
         EventRegistrationWebTest.TestConfiguration.class
@@ -293,6 +294,46 @@ class EventRegistrationWebTest {
                         COURSE_ID, codes, unavailable, active
                 )
         ));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidJsonConversions")
+    void shouldRejectInvalidJsonConversion(
+            String scenario,
+            String requestBody
+    ) throws Exception {
+        mvc.perform(post("/events")
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(events, catalog);
+    }
+
+    static Stream<Arguments> invalidJsonConversions() {
+        return Stream.of(
+                Arguments.of("Recebido fracionario",
+                        VALID_BODY.replace(
+                                "\"receivedQuantity\":20",
+                                "\"receivedQuantity\":20.5")),
+                Arguments.of("Entregue fracionario",
+                        VALID_BODY.replace(
+                                "\"distributedQuantity\":15",
+                                "\"distributedQuantity\":15.5")),
+                Arguments.of("Recebido acima de Integer",
+                        VALID_BODY.replace(
+                                "\"receivedQuantity\":20",
+                                "\"receivedQuantity\":2147483648")),
+                Arguments.of("Entregue acima de Integer",
+                        VALID_BODY.replace(
+                                "\"distributedQuantity\":15",
+                                "\"distributedQuantity\":2147483648")),
+                Arguments.of("UUID de curso invalido",
+                        VALID_BODY.replace(
+                                COURSE_ID.toString(), "uuid-invalido"))
+        );
     }
 
     @Configuration

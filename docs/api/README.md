@@ -238,7 +238,12 @@ Regras:
 - A composição precisa estar disponível para o cadastro.
 - Informar todos e somente os materiais previstos para o curso, sem repetição.
 - A lista de itens deve conter pelo menos um material.
-- Quantidades obrigatórias, inteiras e não negativas.
+- Quantidades obrigatórias, inteiras e não negativas, até 2147483647.
+- Valores JSON fracionários para quantidades retornam 400;
+  não são truncados para inteiros.
+- Quantidades acima do limite de Integer retornam 400.
+- As mesmas regras de conversão valem para as quantidades originais
+  enviadas na correção.
 - distributedQuantity não pode superar receivedQuantity.
 - returnQuantity é calculado pela API; não é informado pelo cliente.
 - A devolução é confirmada para todos os materiais do evento juntos.

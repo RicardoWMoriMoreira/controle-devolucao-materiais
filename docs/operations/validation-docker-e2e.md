@@ -434,3 +434,42 @@ SevenEventsReportTest, demonstrativo fora do versionamento.
 Essa evidência complementa a homologação manual Docker HTTPS.
 Não utiliza banco real nem representa execução da CI ou homologação
 em produção.
+
+## Recusa de conversões JSON inválidas
+
+- Data da execução: 13/10/2026.
+- Testes: EventRegistrationWebTest e EventCorrectionWebTest.
+
+Os testes identificaram que valores fracionários eram convertidos para
+inteiros antes da validação. Dois cadastros retornaram HTTP 201 e quatro
+correções avançaram até HTTP 409, quando deveriam retornar HTTP 400.
+
+JsonConfiguration passou a desativar ACCEPT_FLOAT_AS_INT no conversor
+JSON do Spring MVC, preservando a configuração do mapper existente.
+A configuração utiliza configureMessageConverters com ServerBuilder,
+sem o método extendMessageConverters marcado para remoção.
+
+Foram acrescentados 13 cenários:
+
+- Quantidades recebida e entregue fracionárias no cadastro.
+- Quantidades recebida e entregue acima de Integer no cadastro.
+- UUID inválido no cadastro de evento.
+- Valores fracionários e acima de Integer nos quatro campos
+  de quantidade da correção, incluindo os valores originais.
+
+Os 50 testes dos dois arquivos passaram, com HTTP 400 e sem acesso
+aos repositórios nos novos cenários. O cadastro possui agora 33 testes
+e a correção possui 17.
+
+Após a atualização da configuração, a validação completa local executou
+281 testes, sem falhas, erros ou testes ignorados, e gerou o JAR.
+Esse total inclui SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Na verificação manual informada após a atualização Docker, a pesquisa
+por DOCKER-COMP-001 gerou PDF contendo somente o evento correspondente,
+com 20 recebidos, 15 entregues aos alunos, 5 a devolver e situação
+Não entregue, conforme as capturas conferidas.
+
+Os testes de conversão usam MockMvc. A verificação manual do PDF
+não comprova isoladamente a recusa de frações no ambiente Docker.
+A execução da CI e a homologação em produção permanecem pendentes.
