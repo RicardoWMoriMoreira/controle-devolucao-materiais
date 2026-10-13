@@ -356,3 +356,47 @@ Essa evidência complementa a homologação manual Docker HTTPS.
 Não utiliza banco real nem representa execução da CI ou homologação
 em produção. A categoria geral de dados inválidos e duplicidades
 permanece parcialmente aprovada.
+
+## Validação HTTP do cadastro de eventos
+
+- Data da execução: 13/10/2026.
+- Teste: EventRegistrationWebTest.
+- Ambiente: teste web local com MockMvc e Spring Security.
+- Controller, serviço de cadastro e domínio reais;
+  repositório de eventos e catálogo de cursos simulados.
+
+Foram aprovados 28 cenários:
+
+- Cadastro com saldo positivo e cadastro com quantidades zero, com HTTP 201.
+- Conferência do saldo calculado e das situações NAO_ENTREGUE
+  e SEM_MATERIAIS_A_DEVOLVER.
+- Número ausente, vazio ou somente espaços.
+- Curso ausente ou nulo.
+- Itens ausentes, nulos, vazios ou contendo item nulo.
+- Código de material ausente, somente espaços ou acima de 100 caracteres.
+- Quantidades recebida e entregue ausentes ou negativas.
+- Entrega aos alunos acima da quantidade recebida.
+- Número duplicado, com HTTP 409.
+- Material repetido nos itens.
+- Curso inexistente ou inativo.
+- Material indisponível na composição.
+- Material previsto ausente no evento ou material fora da composição.
+- Cadastro sem CSRF, com HTTP 403.
+- Cadastro sem autenticação, com HTTP 401.
+
+Dados inválidos e incompatibilidades foram recusados com HTTP 400,
+sem salvar o evento. A recusa de entrega acima do recebido foi verificada
+na camada web do backend, complementando a observação anterior no navegador.
+
+Os campos inválidos, materiais repetidos, entrega acima do recebido
+e pedidos sem autenticação ou CSRF não acessaram o repositório nem
+o catálogo. A duplicidade foi recusada antes da consulta ao catálogo.
+
+A validação completa local do backend executou 254 testes, sem falhas,
+erros ou testes ignorados, e gerou o JAR. Esse total inclui
+SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência não utiliza banco real nem comprova cadastros duplicados
+simultâneos, execução da CI ou homologação em produção.
+A categoria geral de dados inválidos e duplicidades permanece parcial,
+até a revisão dos demais casos do contrato.
