@@ -1,3 +1,18 @@
+FROM eclipse-temurin:25-jdk AS build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+COPY .mvn/ .mvn/
+COPY mvnw pom.xml ./
+COPY src/main/ src/main/
+
+RUN sed -i 's/\r$//' mvnw \
+    && bash ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true package
+
 FROM eclipse-temurin:25-jre
 
 RUN apt-get update \
@@ -6,7 +21,7 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY --chown=10001:10001 target/materials-return-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=build --chown=10001:10001 /workspace/target/materials-return-0.0.1-SNAPSHOT.jar app.jar
 
 USER 10001:10001
 

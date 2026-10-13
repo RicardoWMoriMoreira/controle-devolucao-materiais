@@ -199,17 +199,32 @@ Java 25, Node.js/npm e mkcert. Execute os comandos na raiz do projeto.
 
 ### Preparar as imagens
 
-Os Dockerfiles usam artefatos compilados previamente.
-Após alterar o código, gere novamente os artefatos antes de reconstruir:
+Os Dockerfiles usam builds em múltiplos estágios diretamente do código-fonte.
+Não é necessário gerar previamente backend/target ou frontend/dist no Windows.
 
-    cd backend
-    .\mvnw.cmd verify
-    cd ..\frontend
-    npm.cmd ci
-    npm.cmd run check
-    cd ..
+- Backend: Java 25 e Maven Wrapper compilam e empacotam o código principal.
+  Os testes não são executados nesse build; permanecem na validação
+  separada com verify e na CI com PostgreSQL.
+- Frontend: Node.js 24 instala as dependências com npm ci e executa
+  npm run check, incluindo testes, build e lint.
 
-O verify exige DB_PASSWORD configurada e o banco local de testes disponível.
+As imagens finais recebem somente o JAR ou os arquivos compilados
+da interface, além das ferramentas necessárias à execução.
+
+Para reconstruir as imagens após alterar o código:
+
+    docker compose -f compose.yaml -f compose.https.yaml build
+
+Para aplicar as imagens e aguardar os serviços:
+
+    docker compose -f compose.yaml -f compose.https.yaml up -d --wait --wait-timeout 90
+
+Esses comandos exigem COMPOSE_DB_PASSWORD configurada e os certificados
+locais disponíveis, conforme as seções seguintes.
+
+Os builds dependem de acesso aos repositórios de imagens e dependências.
+As tags das imagens-base ainda podem receber atualizações; o processo
+não garante imagens idênticas byte a byte entre execuções.
 
 ### Certificados locais
 

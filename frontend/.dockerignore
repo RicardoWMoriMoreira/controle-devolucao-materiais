@@ -1,5 +1,14 @@
 **
 !Dockerfile
+!package.json
+!package-lock.json
+!index.html
+!tsconfig*.json
+!vite.config.ts
+!vitest.config.ts
+!eslint.config.js
 !nginx.conf
-!dist/
-!dist/**
+!src/
+!src/**
+!public/
+!public/**
