@@ -307,3 +307,42 @@ não iniciou o backend com a nova conta da aplicação.
 
 O Compose principal permaneceu inalterado. A integração ao ambiente
 hospedado e sua homologação continuam pendentes.
+
+## Inicialização após preparação e migração independente
+
+Em 13/10/2026, o backend iniciou no banco
+materials_setup_20261013_154652_46b265da usando somente o papel
+materials_runtime_46b265da no datasource.
+
+Esse banco havia sido preparado pelos arquivos SQL e recebido V1 a V6
+por Invoke-DatabaseMigration.ps1, antes da concessão dos grants.
+
+A autenticação por TCP do papel da aplicação foi confirmada.
+A consulta de materiais retornou zero registros.
+
+O container temporário utilizou o perfil prod, com
+SPRING_FLYWAY_ENABLED=false e IDENTITY_BOOTSTRAP_ENABLED=false.
+Recebeu a credencial da aplicação, sem fornecer credenciais de migração
+no comando de criação, e não publicou portas no computador.
+
+O Hibernate validou a estrutura, o backend concluiu a inicialização
+e a consulta interna a /auth/csrf respondeu HTTP 200.
+Os logs de inicialização não apresentaram execução do Flyway.
+
+Essa evidência completa a sequência local:
+
+1. Criação dos papéis e preparação do banco.
+2. Execução independente das migrações.
+3. Concessão das permissões da aplicação.
+4. Inicialização do backend com a conta restrita.
+
+A verificação confirma inicialização e disponibilidade do endpoint
+público de CSRF. Não comprova login de usuário nem operações de negócio
+nesse banco novo, que permaneceu sem usuários cadastrados.
+
+Ao terminar, o container foi encerrado e removido.
+Os dois papéis ficaram com NOLOGIN e sem privilégios de superusuário.
+O banco foi preservado e a aplicação principal respondeu HTTP 200.
+
+O Compose principal permaneceu inalterado.
+A implantação e homologação no ambiente hospedado continuam pendentes.
