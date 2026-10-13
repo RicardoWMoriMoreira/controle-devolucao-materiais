@@ -98,8 +98,9 @@ o PostgreSQL local utilizado pelos testes Maven.
 
 ## Backup e recuperação
 
-Os scripts Backup-Database.ps1 e Restore-Database.ps1 agora usam
-o ambiente pessoal e materials_admin.
+Os scripts Backup-Database.ps1 e Restore-Database.ps1 usam
+o container pessoal e materials_admin. Identificam o container pelos
+labels do Docker e funcionam sem variaveis de senha no terminal.
 
 O primeiro backup foi restaurado em banco separado e recuperou
 o usuário ativo, as seis migrações e as contagens vazias de negócio.
@@ -112,7 +113,7 @@ reaplicar a configuração dos papéis e permissões apropriadas.
 
 ## Pendências operacionais
 
-- Facilitar os comandos de encerramento e backup em um novo terminal.
+- Facilitar o comando de encerramento em um novo terminal.
 - Automatizar backups e definir retenção.
 - Manter uma cópia de backup fora do computador.
 - Validar a recuperação com dados reais após o início do uso.

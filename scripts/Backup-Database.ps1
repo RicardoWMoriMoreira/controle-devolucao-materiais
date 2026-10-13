@@ -4,7 +4,6 @@ param(
 
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path $PSScriptRoot -Parent
-$composeArgs = @("-f", "compose.personal.yaml")
 
 function Assert-Command([string]$Message) {
     if ($LASTEXITCODE -ne 0) {
@@ -14,16 +13,19 @@ function Assert-Command([string]$Message) {
 
 Push-Location $projectRoot
 try {
-    if ([string]::IsNullOrWhiteSpace($env:PERSONAL_ADMIN_PASSWORD)) {
-        throw "Configure PERSONAL_ADMIN_PASSWORD neste terminal."
+    $containers = @(
+        docker ps `
+            --filter "label=com.docker.compose.project=materials-return-personal" `
+            --filter "label=com.docker.compose.service=database" `
+            --format '{{.ID}}'
+    )
+    Assert-Command "Consulta do container falhou"
+
+    if ($containers.Count -ne 1) {
+        throw "Esperado exatamente um container database pessoal em execucao."
     }
 
-    $container = docker compose @composeArgs ps -q database
-    Assert-Command "Consulta do container falhou"
-    if ([string]::IsNullOrWhiteSpace($container)) {
-        throw "Container database nao encontrado."
-    }
-    $container = $container.Trim()
+    $container = $containers[0].Trim()
 
     $id = (Get-Date -Format "yyyyMMdd-HHmmss") + "-" +
         [guid]::NewGuid().ToString("N").Substring(0, 8)

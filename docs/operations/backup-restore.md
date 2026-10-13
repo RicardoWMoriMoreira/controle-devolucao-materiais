@@ -5,8 +5,15 @@
 - Docker Desktop iniciado com Engine Linux.
 - Serviço database do Compose em execução.
 - Ambiente pessoal definido por compose.personal.yaml em execução.
-- PERSONAL_ADMIN_PASSWORD e PERSONAL_RUNTIME_PASSWORD configuradas no terminal.
-  O Compose exige ambas para interpretar sua configuração.
+- Permissão para executar comandos Docker no computador.
+
+Os scripts identificam o container em execução pelos labels do projeto
+materials-return-personal e do serviço database. Exigem exatamente
+um container correspondente e não precisam interpretar o Compose.
+
+Não exigem PERSONAL_ADMIN_PASSWORD ou PERSONAL_RUNTIME_PASSWORD.
+Executam as ferramentas PostgreSQL dentro do container, com
+materials_admin e a configuração de autenticação local já existente.
 
 Os scripts localizam o projeto pela pasta scripts.
 Execute os exemplos abaixo na raiz do projeto.
@@ -114,3 +121,18 @@ O arquivo de backup e o banco restaurado foram preservados.
 Essa evidência confirma a restauração SQL do estado inicial pessoal.
 Não inclui autenticação pela aplicação conectada à cópia restaurada
 nem recuperação de registros de negócio, ainda inexistentes nesse banco.
+
+## Backup e restauração sem variáveis de senha
+
+Em 13/10/2026, os dois scripts foram executados em um terminal sem
+PERSONAL_ADMIN_PASSWORD e PERSONAL_RUNTIME_PASSWORD.
+
+O backup gerado foi restaurado no banco separado
+materials_restore_noenv_20261013_161621_d2593049.
+
+A consulta confirmou Ricardo Moreira, usuário ricardo ativo,
+e zero materiais, cursos e eventos. O banco da aplicação foi preservado.
+
+Essa execução confirmou o funcionamento dos scripts por identificação
+direta do container pessoal. A configuração de autenticação do
+PostgreSQL não foi alterada.
