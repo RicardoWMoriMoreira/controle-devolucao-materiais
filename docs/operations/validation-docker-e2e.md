@@ -400,3 +400,37 @@ Essa evidência não utiliza banco real nem comprova cadastros duplicados
 simultâneos, execução da CI ou homologação em produção.
 A categoria geral de dados inválidos e duplicidades permanece parcial,
 até a revisão dos demais casos do contrato.
+
+## Validação HTTP de confirmação e reabertura de devolução
+
+- Data da execução: 13/10/2026.
+- Teste: EventReturnWebTest.
+- Ambiente: teste web local com MockMvc e Spring Security.
+- Controller, serviços de confirmação e reabertura e domínio reais;
+  repositório de eventos simulado.
+
+Foram aprovados 14 cenários nas duas rotas:
+
+- Sucesso com HTTP 200, preservando identificação, curso, material
+  e quantidades 20 recebidos, 15 entregues aos alunos e 5 a devolver.
+- Evento inexistente com HTTP 404, sem atualização.
+- Confirmação de evento entregue ou sem materiais a devolver
+  recusada com HTTP 409.
+- Reabertura de evento pendente ou sem materiais a devolver
+  recusada com HTTP 409.
+- Falha da atualização condicional retornando HTTP 409.
+- Ausência de CSRF retornando HTTP 403.
+- Ausência de autenticação retornando HTTP 401.
+
+As situações incompatíveis foram recusadas antes da atualização.
+Pedidos sem autenticação ou CSRF não acessaram o repositório.
+O conflito de gravação foi simulado; a concorrência real no PostgreSQL
+possui evidências separadas nas seções anteriores.
+
+A validação completa local do backend executou 268 testes, sem falhas,
+erros ou testes ignorados, e gerou o JAR. Esse total inclui
+SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência complementa a homologação manual Docker HTTPS.
+Não utiliza banco real nem representa execução da CI ou homologação
+em produção.
