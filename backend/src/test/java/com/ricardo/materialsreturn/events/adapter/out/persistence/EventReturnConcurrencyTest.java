@@ -219,6 +219,107 @@ class EventReturnConcurrencyTest {
         }));
     }
 
+    @Test
+    void shouldPreserveConsistentStateWhenConfirmationRacesWithCorrection()
+            throws Exception {
+        CourseEvent original = events.findByNumber(number).orElseThrow();
+        CourseEvent corrected = CourseEvent.restore(
+                original.getNumber(),
+                original.getCourseId(),
+                original.getItems(),
+                original.getReturnStatus()
+        );
+        corrected.correctQuantities(code, 22, 16);
+
+        var start = new CyclicBarrier(2);
+        var executor = Executors.newFixedThreadPool(2);
+        workersStopped = false;
+
+        try {
+            var confirmationResult = executor.submit(
+                    () -> attemptConfirmation(start)
+            );
+            var correctionResult = executor.submit(
+                    () -> attemptCorrection(original, corrected, start)
+            );
+
+            boolean confirmationAccepted =
+                    confirmationResult.get(30, TimeUnit.SECONDS);
+            boolean correctionAccepted =
+                    correctionResult.get(30, TimeUnit.SECONDS);
+
+            assertTrue(confirmationAccepted,
+                    "A confirmacao deve ser aceita em ambas as ordens.");
+
+            CourseEvent stored = events.findByNumber(number).orElseThrow();
+
+            assertEquals(number, stored.getNumber());
+            assertEquals(courseId, stored.getCourseId());
+            assertEquals(ReturnStatus.ENTREGUE, stored.getReturnStatus());
+            assertEquals(1, stored.getItems().size());
+
+            EventItem item = stored.getItems().getFirst();
+            assertEquals(code, item.getMaterialCode());
+            assertEquals(
+                    correctionAccepted ? 22 : 20,
+                    item.getReceivedQuantity()
+            );
+            assertEquals(
+                    correctionAccepted ? 16 : 15,
+                    item.getDistributedQuantity()
+            );
+            assertEquals(
+                    correctionAccepted ? 6 : 5,
+                    item.getReturnQuantity()
+            );
+
+            assertEquals(ReturnStatus.NAO_ENTREGUE, original.getReturnStatus());
+            assertEquals(20,
+                    original.getItems().getFirst().getReceivedQuantity());
+            assertEquals(15,
+                    original.getItems().getFirst().getDistributedQuantity());
+
+            assertFalse(events.confirmReturnIfPending(number),
+                    "O evento entregue nao deve aceitar outra confirmacao.");
+            assertFalse(events.correctIfUnchanged(original, corrected),
+                    "A correcao baseada no estado pendente deve ser recusada.");
+
+            CourseEvent afterRejectedAttempts =
+                    events.findByNumber(number).orElseThrow();
+
+            assertEquals(ReturnStatus.ENTREGUE,
+                    afterRejectedAttempts.getReturnStatus());
+            assertEquals(item.getReceivedQuantity(),
+                    afterRejectedAttempts.getItems().getFirst().getReceivedQuantity());
+            assertEquals(item.getDistributedQuantity(),
+                    afterRejectedAttempts.getItems().getFirst().getDistributedQuantity());
+        } finally {
+            executor.shutdownNow();
+            workersStopped = executor.awaitTermination(30, TimeUnit.SECONDS);
+            assertTrue(workersStopped, "As threads devem encerrar ao final.");
+        }
+    }
+
+    private boolean attemptCorrection(
+            CourseEvent original,
+            CourseEvent corrected,
+            CyclicBarrier start
+    ) {
+        return Boolean.TRUE.equals(transaction().execute(status -> {
+            jdbc.execute("set local lock_timeout = '10s'");
+
+            try {
+                start.await(10, TimeUnit.SECONDS);
+            } catch (Exception exception) {
+                throw new IllegalStateException(
+                        "Falha ao sincronizar as transacoes.", exception
+                );
+            }
+
+            return events.correctIfUnchanged(original, corrected);
+        }));
+    }
+
     private boolean attemptConfirmation(CyclicBarrier start) {
         return Boolean.TRUE.equals(transaction().execute(status -> {
             jdbc.execute("set local lock_timeout = '10s'");

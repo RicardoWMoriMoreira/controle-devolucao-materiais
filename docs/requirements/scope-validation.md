@@ -95,7 +95,7 @@ Não representa cobertura automatizada integral nem aprovação em produção.
 | PDF sem correspondências | Aprovado | validation-docker-e2e.md, testes adicionais |
 | Recusa de dados inválidos e duplicidades | Parcialmente aprovado | Entrega acima do recebido e número de evento duplicado verificados; demais casos pendentes |
 | Composição alterada com formulário desatualizado | Aprovado | Teste manual com duas abas no Docker HTTPS e testes automatizados |
-| Conflitos concorrentes | Parcialmente verificado | Correções de quantidades, alterações de composição, confirmações e reaberturas de devolução simultâneas verificadas no PostgreSQL; formulários desatualizados recusados; demais cenários pendentes |
+| Conflitos concorrentes | Parcialmente verificado | Correções, composições, confirmações e reaberturas simultâneas verificadas no PostgreSQL; disputa entre confirmação e correção verificada na ordem exercitada; formulários desatualizados recusados; demais cenários pendentes |
 
 ## Limites do escopo atual
 

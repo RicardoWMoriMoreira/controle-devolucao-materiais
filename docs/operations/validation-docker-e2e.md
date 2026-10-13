@@ -258,3 +258,33 @@ Essa evidência verifica reaberturas concorrentes no adaptador PostgreSQL.
 Operações diferentes concorrentes, como confirmação com correção de
 quantidades, permanecem pendentes. A resposta HTTP, a CI e o ambiente
 de produção não foram verificados por esse teste.
+
+## Confirmação concorrente com correção de quantidades
+
+- Data da execução: 13/10/2026.
+- Teste: EventReturnConcurrencyTest.
+- Ambiente: PostgreSQL local na porta 5433, banco materials_return_test.
+
+Duas transações independentes disputaram a gravação do mesmo evento:
+uma confirmou a devolução e outra tentou corrigir as quantidades
+de 20 recebidos e 15 entregues aos alunos para 22 e 16.
+
+O teste exige confirmação aceita e situação final ENTREGUE.
+Se a correção for aceita antes da confirmação, as quantidades finais
+devem ser 22, 16 e 6. Se a confirmação impedir a correção baseada no
+estado pendente, devem permanecer 20, 15 e 5.
+
+Foram verificadas a preservação da identificação, do curso e do material,
+a recusa de nova confirmação e a recusa de correção baseada no estado
+original pendente após a devolução confirmada. Os dados próprios
+do teste foram removidos ao terminar.
+
+Os três testes de EventReturnConcurrencyTest foram aprovados.
+A validação completa local do backend executou 194 testes, sem falhas,
+erros ou testes ignorados, e gerou o JAR. Esse total inclui
+SevenEventsReportTest, demonstrativo fora do versionamento.
+
+A disputa foi validada na ordem exercitada pelo PostgreSQL.
+O teste não força nem comprova a execução das duas ordens possíveis.
+A evidência refere-se ao adaptador de persistência; não comprova
+isoladamente respostas HTTP, execução da CI ou homologação em produção.
