@@ -192,6 +192,118 @@ com uma thread, opção validada no ambiente local.
 O backend gera o JAR em target.
 O frontend gera os arquivos de produção em dist.
 
+## Ambiente Docker com HTTPS local
+
+Pré-requisitos: Docker Desktop com Engine Linux iniciado, Docker Compose,
+Java 25, Node.js/npm e mkcert. Execute os comandos na raiz do projeto.
+
+### Preparar as imagens
+
+Os Dockerfiles usam artefatos compilados previamente.
+Após alterar o código, gere novamente os artefatos antes de reconstruir:
+
+    cd backend
+    .\mvnw.cmd verify
+    cd ..\frontend
+    npm.cmd ci
+    npm.cmd run check
+    cd ..
+
+O verify exige DB_PASSWORD configurada e o banco local de testes disponível.
+
+### Certificados locais
+
+Instale o mkcert no Windows:
+
+    winget install --id FiloSottile.mkcert --exact --source winget
+
+Abra um novo PowerShell após instalar. Para instalar a autoridade local
+somente no armazenamento do Windows e gerar os certificados:
+
+    $trustStoresAnterior = $env:TRUST_STORES
+    try {
+        $env:TRUST_STORES = "system"
+        mkcert -install
+        if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar a autoridade local." }
+
+        New-Item -ItemType Directory -Path ".certs" -Force | Out-Null
+        mkcert -cert-file ".certs\localhost.pem" -key-file ".certs\localhost-key.pem" localhost 127.0.0.1 ::1
+        if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar o certificado." }
+    } finally {
+        $env:TRUST_STORES = $trustStoresAnterior
+    }
+
+Gere os certificados apenas na configuração inicial ou quando precisar
+renová-los. A pasta .certs é ignorada pelo Git e montada no Nginx somente
+para leitura. Não compartilhe chaves privadas, inclusive rootCA-key.pem
+da autoridade local do mkcert. Esses certificados são para desenvolvimento.
+
+### Iniciar o ambiente
+
+Configure a senha do banco Docker no terminal:
+
+    $senhaContainer = Read-Host "Senha do banco Docker" -AsSecureString
+    try {
+        $env:COMPOSE_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $senhaContainer).Password
+    } finally {
+        Remove-Variable senhaContainer -ErrorAction SilentlyContinue
+    }
+
+Na primeira execução, escolha uma senha e guarde-a. Nas seguintes, use
+a mesma senha: alterar a variável não troca a senha do banco já inicializado.
+
+    docker compose -f compose.yaml -f compose.https.yaml config --quiet
+    docker compose -f compose.yaml -f compose.https.yaml up -d --build
+    docker compose -f compose.yaml -f compose.https.yaml ps
+    docker compose -f compose.yaml -f compose.https.yaml logs --tail 80 backend frontend
+
+Acesse https://localhost:8443. O Nginx serve o frontend e encaminha /api/
+ao backend, removendo esse prefixo. A porta 8083 redireciona para HTTPS.
+A porta 8082 permite consultar diretamente o backend por HTTP local;
+para autenticar pela interface, utilize o endereço HTTPS.
+
+O PostgreSQL Docker possui banco e volume próprios, separados do banco
+local. Sua porta não é publicada no Windows.
+
+### Primeiro usuário
+
+O banco novo não possui usuário de login. Com COMPOSE_DB_PASSWORD
+configurada, execute o bootstrap em um contêiner temporário:
+
+    $env:INITIAL_USER_NAME = "Ricardo Moreira"
+    $env:INITIAL_USER_USERNAME = "ricardo"
+    $senhaInicial = Read-Host "Senha de login do usuario inicial" -AsSecureString
+    try {
+        $env:INITIAL_USER_PASSWORD = [System.Net.NetworkCredential]::new("", $senhaInicial).Password
+        docker compose -f compose.yaml -f compose.https.yaml run --rm --no-deps -e INITIAL_USER_NAME -e INITIAL_USER_USERNAME -e INITIAL_USER_PASSWORD backend --identity.bootstrap.enabled=true
+    } finally {
+        Remove-Variable senhaInicial -ErrorAction SilentlyContinue
+        Remove-Item Env:INITIAL_USER_PASSWORD -ErrorAction SilentlyContinue
+        Remove-Item Env:INITIAL_USER_NAME -ErrorAction SilentlyContinue
+        Remove-Item Env:INITIAL_USER_USERNAME -ErrorAction SilentlyContinue
+    }
+
+Após "Usuario inicial cadastrado.", pressione Ctrl+C para encerrar
+o contêiner temporário. O backend principal mantém o bootstrap desabilitado.
+Se o usuário já existir, o bootstrap preserva sua senha.
+
+### Encerrar e verificar
+
+Para encerrar os contêineres preservando o volume do banco:
+
+    docker compose -f compose.yaml -f compose.https.yaml down
+
+Não acrescente --volumes ou -v, pois essas opções removem os dados do banco.
+
+Para consultar a API por HTTPS com curl no Windows:
+
+    curl.exe --noproxy "*" --ssl-revoke-best-effort --connect-timeout 3 --max-time 10 -sS -o NUL -w "HTTP %{http_code}\n" "https://localhost:8443/api/auth/csrf"
+
+A opção ssl-revoke-best-effort trata a ausência de dados de revogação
+do certificado local no Schannel; as demais verificações TLS permanecem.
+Login, manutenção da sessão após F5, logout e nova entrada foram
+validados manualmente nesse ambiente HTTPS local.
+
 ## Configuração para implantação
 
 O backend possui um perfil prod, ativado com
