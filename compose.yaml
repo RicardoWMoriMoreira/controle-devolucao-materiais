@@ -1,0 +1,35 @@
+name: materials-return-local
+
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: materials_return
+      POSTGRES_USER: materials_app
+      POSTGRES_PASSWORD: ${COMPOSE_DB_PASSWORD:?Configure COMPOSE_DB_PASSWORD}
+    volumes:
+      - database_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U materials_app -d materials_return"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    image: materials-return-backend:local
+    build:
+      context: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://database:5432/materials_return
+      DB_USERNAME: materials_app
+      DB_PASSWORD: ${COMPOSE_DB_PASSWORD:?Configure COMPOSE_DB_PASSWORD}
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:8082:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  database_data:
