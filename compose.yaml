@@ -31,5 +31,14 @@ services:
       database:
         condition: service_healthy
 
+  frontend:
+    image: materials-return-frontend:local
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:8083:80"
+    depends_on:
+      - backend
+
 volumes:
   database_data:
