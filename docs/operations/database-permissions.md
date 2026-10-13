@@ -117,7 +117,7 @@ o processo definitivo de implantação.
 
 Antes da implantação, ainda é necessário:
 
-- Preparar um procedimento reproduzível de criação dos papéis e grants.
+- Integrar os arquivos SQL de preparacao e grants ao ambiente hospedado.
 - Automatizar a execução das migrações em banco vazio, já validada manualmente.
 - Integrar o comando independente de migração ao procedimento de implantação.
 - Garantir grants adequados para tabelas criadas por migrações futuras.
@@ -239,3 +239,71 @@ receber somente as credenciais necessárias à aplicação.
 Os registros anteriores descrevem etapas históricas da validação.
 Esta etapa acrescenta a execução independente, sem substituir
 a homologação do ambiente hospedado ou a execução da CI.
+
+## Arquivos SQL de preparação e permissões
+
+Os arquivos em scripts/sql são executados com psql, usando
+ON_ERROR_STOP=1 e os parâmetros indicados em cada arquivo.
+
+- Create-DatabaseRoles.sql: cria migration_role e runtime_role em uma
+  transação, com NOLOGIN e sem privilégios administrativos. Os nomes
+  devem ser distintos e novos. Senhas e LOGIN são configurados separadamente.
+- Prepare-DatabaseSchema.sql: recebe migration_role e opera no banco
+  conectado, identificado pela variável DBNAME do psql. Atribui o banco
+  e o schema public ao papel de migrações e revoga o acesso de PUBLIC.
+  Recusa o schema public quando encontra tabelas, views ou sequências.
+- Grant-ApplicationPermissions.sql: recebe runtime_role e concede CONNECT,
+  USAGE e SELECT, INSERT, UPDATE e DELETE nas seis tabelas de negócio.
+  Deve ser aplicado depois das migrações.
+
+A ordem de preparação é:
+
+1. Criar os papéis com Create-DatabaseRoles.sql.
+2. Criar um banco novo com createdb e template0.
+3. Executar Prepare-DatabaseSchema.sql nesse banco.
+4. Configurar senha e LOGIN do papel de migrações.
+5. Executar Invoke-DatabaseMigration.ps1.
+6. Aplicar Grant-ApplicationPermissions.sql.
+7. Configurar a conta da aplicação para a execução normal,
+   com Flyway desabilitado.
+
+A criação do banco é uma etapa administrativa fora das transações
+dos arquivos SQL. O administrador precisa das permissões necessárias
+para criar papéis, banco e atribuir seus proprietários.
+
+O arquivo de grants é aditivo: não remove privilégios anteriores
+de um papel reutilizado. O procedimento foi validado com papéis novos.
+
+Não há grants automáticos para tabelas futuras. Cada migração que
+acrescentar tabelas exige revisão das permissões e atualização
+do arquivo de grants quando necessário.
+
+### Validação local em 13/10/2026
+
+- Banco: materials_setup_20261013_154652_46b265da.
+- Papel de migrações: materials_migrator_46b265da.
+- Papel da aplicação: materials_runtime_46b265da.
+
+Os arquivos criaram os dois papéis e prepararam banco e schema.
+A consulta inicial confirmou zero tabelas e ausência de privilégios
+administrativos nos dois papéis.
+
+Invoke-DatabaseMigration.ps1 aplicou V1 a V6 com código zero.
+O histórico confirmou as seis migrações aprovadas, instaladas pelo
+papel de migrações, que também permaneceu proprietário das sete tabelas.
+
+O arquivo de grants concedeu CRUD nas seis tabelas de negócio.
+Foram conferidos CONNECT e USAGE, ausência de CREATE no schema,
+ausência de TRUNCATE e ausência dos privilégios consultados na tabela
+flyway_schema_history. A reaplicação dos grants concluiu sem erro.
+
+A tentativa de preparar novamente o schema preenchido foi recusada
+com código 3 e a mensagem O schema public deve estar vazio.
+A consulta posterior confirmou sete tabelas e seis migrações aprovadas.
+
+Os dois papéis terminaram com NOLOGIN. O banco foi preservado.
+Essa rodada verificou preparação, migração e permissões por SQL;
+não iniciou o backend com a nova conta da aplicação.
+
+O Compose principal permaneceu inalterado. A integração ao ambiente
+hospedado e sua homologação continuam pendentes.
