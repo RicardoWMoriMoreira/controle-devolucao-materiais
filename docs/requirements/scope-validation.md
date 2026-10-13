@@ -93,7 +93,7 @@ Não representa cobertura automatizada integral nem aprovação em produção.
 | Inativação e reativação de materiais e cursos | Aprovado | validation-docker-e2e.md, testes adicionais |
 | Evento anterior preservado após alterar composição | Aprovado | validation-docker-e2e.md, testes adicionais |
 | PDF sem correspondências | Aprovado | validation-docker-e2e.md, testes adicionais |
-| Recusa de dados inválidos e duplicidades | Parcialmente aprovado | Entrega acima do recebido e número de evento duplicado verificados; demais casos pendentes |
+| Recusa de dados inválidos e duplicidades | Parcialmente aprovado | Cadastro de materiais coberto por 15 testes web; entrega acima do recebido e número de evento duplicado verificados; demais casos pendentes |
 | Composição alterada com formulário desatualizado | Aprovado | Teste manual com duas abas no Docker HTTPS e testes automatizados |
 | Conflitos concorrentes | Parcialmente verificado | Correções, composições, confirmações e reaberturas simultâneas verificadas no PostgreSQL; disputa entre confirmação e correção verificada na ordem exercitada; formulários desatualizados recusados; demais cenários pendentes |
 

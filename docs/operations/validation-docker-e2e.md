@@ -288,3 +288,34 @@ A disputa foi validada na ordem exercitada pelo PostgreSQL.
 O teste não força nem comprova a execução das duas ordens possíveis.
 A evidência refere-se ao adaptador de persistência; não comprova
 isoladamente respostas HTTP, execução da CI ou homologação em produção.
+
+## Validação HTTP do cadastro de materiais
+
+- Data da execução: 13/10/2026.
+- Teste: MaterialRegistrationWebTest.
+- Ambiente: teste web local com MockMvc e Spring Security.
+- Controller, serviço de cadastro e domínio reais; repositório simulado.
+
+Foram aprovados 15 cenários:
+
+- Cadastro válido dos tipos APOSTILA e KIT_ESTOJO, com HTTP 201.
+- Código duplicado recusado com HTTP 409, sem salvar material.
+- Código ausente, vazio, somente espaços ou acima de 100 caracteres.
+- Descrição ausente, vazia ou somente espaços.
+- Tipo ausente, nulo ou desconhecido.
+- Cadastro sem CSRF recusado com HTTP 403.
+- Cadastro sem autenticação recusado com HTTP 401.
+
+Os campos inválidos e o tipo desconhecido retornaram HTTP 400.
+Nos casos de validação, autenticação e CSRF recusados, não houve
+interação com o repositório. Nos cadastros válidos, foram conferidos
+os dados enviados para gravação e a situação ativa.
+
+A validação completa local do backend executou 209 testes, sem falhas,
+erros ou testes ignorados, e gerou o JAR. Esse total inclui
+SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência complementa a homologação manual Docker HTTPS.
+Não utiliza banco real nem comprova disputa entre cadastros duplicados,
+execução da CI ou homologação em produção. A categoria geral de dados
+inválidos e duplicidades permanece parcialmente aprovada.
