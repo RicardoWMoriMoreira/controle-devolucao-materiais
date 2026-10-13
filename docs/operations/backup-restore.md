@@ -71,3 +71,15 @@ Os dois scripts foram executados no ambiente Docker local.
 O backup salvo no Windows foi restaurado em banco separado.
 A consulta confirmou DOCKER-PERSIST-001 com descrição, tipo
 e situação ativa corretos, sem alterar o banco da aplicação.
+
+Também foi iniciado um backend temporário conectado ao banco restaurado.
+O Flyway reconheceu o esquema atualizado e a aplicação iniciou normalmente.
+Uma interface HTTPS temporária na porta 8444 permitiu autenticar
+com o usuário recuperado e consultar o material pela aplicação.
+
+Após a validação, os contêineres temporários foram encerrados e removidos.
+O banco restaurado e o arquivo de backup foram preservados.
+A aplicação principal continuou disponível na porta 8443.
+
+Essa validação confirma a recuperação do usuário e do material testados;
+não representa uma verificação completa de todos os dados e funcionalidades.
