@@ -27,7 +27,16 @@ Não coloque senhas no Git ou neste documento.
 
 Execute os comandos na raiz do projeto.
 
-Para iniciar:
+Para iniciar em um novo terminal:
+
+    .\scripts\Start-PersonalEnvironment.ps1
+
+O script solicita as senhas existentes do administrador e da aplicação
+quando as variáveis não estão configuradas. Inicia os serviços e restaura
+os valores anteriores das variáveis ao terminar, inclusive em caso de erro.
+Não grava senhas em arquivos.
+
+Se as variáveis já estiverem configuradas, também é possível executar:
 
     docker compose -f compose.personal.yaml up -d --wait --wait-timeout 90
 
@@ -103,7 +112,7 @@ reaplicar a configuração dos papéis e permissões apropriadas.
 
 ## Pendências operacionais
 
-- Facilitar a inicialização em um novo terminal.
+- Facilitar os comandos de encerramento e backup em um novo terminal.
 - Automatizar backups e definir retenção.
 - Manter uma cópia de backup fora do computador.
 - Validar a recuperação com dados reais após o início do uso.
@@ -111,3 +120,17 @@ reaplicar a configuração dos papéis e permissões apropriadas.
 
 A hospedagem pública permanece como etapa futura.
 A CI ainda depende da liberação da conta GitHub.
+
+## Validação do comando de inicialização
+
+Em 13/10/2026, Start-PersonalEnvironment.ps1 foi executado em uma
+nova janela do PowerShell, com as duas variáveis de senha ausentes.
+
+O script solicitou as credenciais, concluiu o comando de inicialização
+e exibiu o endereço da aplicação. Os serviços já estavam em execução.
+
+As verificações posteriores confirmaram que PERSONAL_ADMIN_PASSWORD
+e PERSONAL_RUNTIME_PASSWORD não permaneceram definidas no terminal.
+
+Essa execução verificou o uso com serviços já iniciados.
+Não representa teste de reinicialização do computador.
