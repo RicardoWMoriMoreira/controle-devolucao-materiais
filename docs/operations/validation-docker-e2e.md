@@ -473,3 +473,39 @@ Não entregue, conforme as capturas conferidas.
 Os testes de conversão usam MockMvc. A verificação manual do PDF
 não comprova isoladamente a recusa de frações no ambiente Docker.
 A execução da CI e a homologação em produção permanecem pendentes.
+
+## Validação HTTP adicional da composição de cursos
+
+- Data da execução: 13/10/2026.
+- Teste: CourseCompositionWebTest.
+- Ambiente: teste web local com MockMvc e Spring Security.
+- Controller, serviço de alteração e domínio do curso reais;
+  repositórios simulados.
+
+Foram acrescentados 19 cenários aos sete existentes, totalizando
+26 testes aprovados:
+
+- Substituição de composição existente por lista vazia, com HTTP 200.
+- Nova composição ausente ou nula e composição original nula.
+- Códigos nulos, vazios, somente espaços ou acima de 100 caracteres
+  nas listas nova e original.
+- Códigos repetidos nas listas nova e original.
+- Curso inexistente, com HTTP 404.
+- Material não cadastrado ou inativo, com HTTP 400.
+- Falha da atualização condicional, com HTTP 409.
+- UUID inválido na rota, com HTTP 400.
+
+Os campos inválidos e o UUID inválido foram recusados antes de acessar
+os repositórios. Nos casos de composição repetida ou material indisponível,
+a atualização não foi chamada. A composição original em memória
+permaneceu preservada nos cenários verificados.
+
+O material inativo e a falha da gravação foram simulados.
+A concorrência real no PostgreSQL possui evidência separada.
+
+A validação completa local do backend executou 300 testes, sem falhas,
+erros ou testes ignorados, e gerou o JAR. Esse total inclui
+SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência não utiliza banco real nem representa execução da CI
+ou homologação em produção.

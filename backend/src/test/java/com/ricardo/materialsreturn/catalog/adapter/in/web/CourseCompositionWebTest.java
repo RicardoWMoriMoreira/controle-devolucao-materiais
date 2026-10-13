@@ -213,6 +213,204 @@ class CourseCompositionWebTest {
         verifyNoInteractions(courses, materials);
     }
 
+    @Test
+    void shouldClearExistingCompositionPreservingOriginal() throws Exception {
+        when(courses.updateCompositionIfUnchanged(any(), any())).thenReturn(true);
+
+        mvc.perform(put(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(compositionBody("[]", "[\"PR.0354\",\"SN.0201\"]")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.materialCodes").isEmpty())
+                .andExpect(jsonPath("$.active").value(true));
+
+        var captured = org.mockito.ArgumentCaptor.forClass(Course.class);
+        verify(courses).updateCompositionIfUnchanged(same(original), captured.capture());
+        assertTrue(captured.getValue().getMaterialCodes().isEmpty());
+        assertEquals(List.of("PR.0354", "SN.0201"), original.getMaterialCodes());
+        verifyNoInteractions(materials);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest(name = "{0}")
+    @org.junit.jupiter.params.provider.MethodSource("additionalInvalidCompositionFields")
+    void shouldRejectAdditionalInvalidCompositionFields(
+            String scenario,
+            String body
+    ) throws Exception {
+        mvc.perform(put(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors").isNotEmpty());
+
+        verifyNoInteractions(courses, materials);
+        assertEquals(List.of("PR.0354", "SN.0201"), original.getMaterialCodes());
+    }
+
+    static java.util.stream.Stream<
+            org.junit.jupiter.params.provider.Arguments
+    > additionalInvalidCompositionFields() {
+        var cases = new java.util.ArrayList<
+                org.junit.jupiter.params.provider.Arguments
+        >();
+
+        cases.add(org.junit.jupiter.params.provider.Arguments.of(
+                "Nova composicao ausente",
+                "{\"expectedMaterialCodes\":[\"PR.0354\",\"SN.0201\"]}"
+        ));
+        cases.add(org.junit.jupiter.params.provider.Arguments.of(
+                "Nova composicao nula",
+                compositionBody("null", "[\"PR.0354\",\"SN.0201\"]")
+        ));
+        cases.add(org.junit.jupiter.params.provider.Arguments.of(
+                "Composicao original nula",
+                compositionBody("[\"PR.0354\"]", "null")
+        ));
+
+        for (String field : List.of("materialCodes", "expectedMaterialCodes")) {
+            for (String invalid : List.of(
+                    "[null]", "[\"\"]", "[\"   \"]",
+                    "[\"" + "A".repeat(101) + "\"]"
+            )) {
+                String body = field.equals("materialCodes")
+                        ? compositionBody(invalid, "[\"PR.0354\",\"SN.0201\"]")
+                        : compositionBody("[\"PR.0354\"]", invalid);
+
+                cases.add(org.junit.jupiter.params.provider.Arguments.of(
+                        field + " invalido: " + invalid, body
+                ));
+            }
+        }
+
+        return cases.stream();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {"materialCodes", "expectedMaterialCodes"}
+    )
+    void shouldRejectRepeatedCompositionCodesWithoutUpdating(String field)
+            throws Exception {
+        String body = field.equals("materialCodes")
+                ? compositionBody(
+                        "[\"PR.0354\",\"PR.0354\"]",
+                        "[\"PR.0354\",\"SN.0201\"]")
+                : compositionBody(
+                        "[\"PR.0354\"]",
+                        "[\"PR.0354\",\"PR.0354\"]");
+
+        mvc.perform(put(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        verify(courses, never()).updateCompositionIfUnchanged(any(), any());
+        verifyNoInteractions(materials);
+        assertEquals(List.of("PR.0354", "SN.0201"), original.getMaterialCodes());
+    }
+
+    @Test
+    void shouldReturnNotFoundForMissingCourseWithoutUpdating() throws Exception {
+        when(courses.findById(ID)).thenReturn(Optional.empty());
+
+        mvc.perform(put(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCompositionBody()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+
+        verify(courses, never()).updateCompositionIfUnchanged(any(), any());
+        verifyNoInteractions(materials);
+    }
+
+    @Test
+    void shouldRejectUnregisteredMaterialWithoutUpdating() throws Exception {
+        when(materials.findByCode("PR.0354")).thenReturn(Optional.empty());
+
+        mvc.perform(put(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCompositionBody()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(
+                        "Material nao cadastrado: PR.0354"));
+
+        verify(materials).findByCode("PR.0354");
+        verify(courses, never()).updateCompositionIfUnchanged(any(), any());
+        assertEquals(List.of("PR.0354", "SN.0201"), original.getMaterialCodes());
+    }
+
+    @Test
+    void shouldRejectInactiveMaterialWithoutUpdating() throws Exception {
+        Material inactive = mock(Material.class);
+        when(inactive.isActive()).thenReturn(false);
+        when(materials.findByCode("PR.0354")).thenReturn(Optional.of(inactive));
+
+        mvc.perform(put(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCompositionBody()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Material inativo: PR.0354"));
+
+        verify(courses, never()).updateCompositionIfUnchanged(any(), any());
+        assertEquals(List.of("PR.0354", "SN.0201"), original.getMaterialCodes());
+    }
+
+    @Test
+    void shouldReturnConflictWhenCompositionWriteFails() throws Exception {
+        when(courses.updateCompositionIfUnchanged(any(), any())).thenReturn(false);
+
+        mvc.perform(put(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCompositionBody()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.detail").value(
+                        "A composicao mudou. Consulte o curso antes de tentar novamente."));
+
+        verify(courses).updateCompositionIfUnchanged(same(original), any());
+        assertEquals(List.of("PR.0354", "SN.0201"), original.getMaterialCodes());
+    }
+
+    @Test
+    void shouldRejectInvalidCourseUuidBeforeAccessingRepositories()
+            throws Exception {
+        mvc.perform(put("/courses/uuid-invalido/composition")
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCompositionBody()))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(courses, materials);
+    }
+
+    private static String validCompositionBody() {
+        return compositionBody(
+                "[\"PR.0354\"]", "[\"PR.0354\",\"SN.0201\"]"
+        );
+    }
+
+    private static String compositionBody(String current, String expected) {
+        return "{\"materialCodes\":" + current
+                + ",\"expectedMaterialCodes\":" + expected + "}";
+    }
+
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
