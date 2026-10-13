@@ -204,3 +204,30 @@ Esse total inclui SevenEventsReportTest, demonstrativo fora do versionamento.
 Essa evidência verifica a gravação concorrente no PostgreSQL e complementa
 o teste manual de formulário desatualizado. Não comprova todos os conflitos
 de devolução, inativação ou reativação, nem representa execução da CI.
+
+## Confirmações simultâneas de devolução no PostgreSQL
+
+- Data da execução: 13/10/2026.
+- Teste: EventReturnConcurrencyTest.
+- Ambiente: PostgreSQL local na porta 5433, banco materials_return_test.
+
+Duas transações independentes tentaram confirmar a devolução do mesmo
+evento, inicialmente na situação NAO_ENTREGUE.
+
+Exatamente uma confirmação foi aceita pelo adaptador de persistência.
+A outra foi recusada. A consulta posterior confirmou a situação ENTREGUE,
+preservando a identificação do evento, o curso e o material, com
+20 recebidos, 15 entregues aos alunos e 5 a devolver.
+
+Uma nova tentativa de confirmação também foi recusada, mantendo
+a situação ENTREGUE. Os registros próprios do teste foram removidos
+ao terminar.
+
+O teste isolado foi aprovado. A validação completa local do backend
+executou 192 testes, sem falhas, erros ou testes ignorados, e gerou o JAR.
+Esse total inclui SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência verifica a confirmação concorrente no adaptador PostgreSQL.
+Não verifica isoladamente a resposta HTTP nem cobre reaberturas simultâneas,
+confirmação concorrente com correção ou todas as mudanças de situação.
+Não representa execução da CI ou homologação em produção.
