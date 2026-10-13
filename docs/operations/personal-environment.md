@@ -44,7 +44,22 @@ Para consultar:
 
     docker compose -f compose.personal.yaml ps
 
-Para encerrar preservando os dados:
+Para encerrar com backup, primeiro salve os formulários e feche
+a aba do sistema. Depois execute:
+
+    .\scripts\Stop-PersonalEnvironment.ps1
+
+O script para frontend e backend, gera o backup e então para o banco.
+Não exige variáveis de senha e preserva containers e volume.
+
+Se o backup falhar, o banco permanece ligado; frontend e backend
+já podem estar parados. Confira o erro antes de tentar novamente.
+
+Se o banco já estiver parado, o script informa que nenhum backup
+foi gerado e não altera os containers.
+
+Com as variáveis configuradas, também é possível parar diretamente,
+sem gerar backup:
 
     docker compose -f compose.personal.yaml stop
 
@@ -113,7 +128,6 @@ reaplicar a configuração dos papéis e permissões apropriadas.
 
 ## Pendências operacionais
 
-- Facilitar o comando de encerramento em um novo terminal.
 - Automatizar backups e definir retenção.
 - Manter uma cópia de backup fora do computador.
 - Validar a recuperação com dados reais após o início do uso.
@@ -135,3 +149,19 @@ e PERSONAL_RUNTIME_PASSWORD não permaneceram definidas no terminal.
 
 Essa execução verificou o uso com serviços já iniciados.
 Não representa teste de reinicialização do computador.
+
+## Validação de encerramento e reinicialização
+
+Em 13/10/2026, Stop-PersonalEnvironment.ps1 encerrou frontend e backend,
+gerou um backup de 14582 bytes e depois encerrou o banco.
+
+Os três containers ficaram parados. O volume foi preservado.
+O arquivo de backup foi mantido fora do repositório.
+
+Start-PersonalEnvironment.ps1 reiniciou os serviços.
+A consulta SQL confirmou Ricardo Moreira, usuário ricardo ativo,
+e zero materiais, cursos e eventos.
+
+Essa execução verificou o ciclo de parada e partida dos containers.
+Não representa reinicialização do Windows nem teste dos caminhos
+de falha do backup.
