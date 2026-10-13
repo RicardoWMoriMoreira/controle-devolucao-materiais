@@ -141,3 +141,40 @@ O total local do backend inclui SevenEventsReportTest, fora do versionamento.
 A comparação protege o material editado por seus valores originais.
 Não detecta mudanças revertidas aos mesmos valores nem mudanças anteriores
 somente em outros materiais. Não equivale a versionamento completo do evento.
+
+## Composição com formulário desatualizado
+
+- Data da confirmação: 13/10/2026.
+- Ambiente: Docker HTTPS local, em https://localhost:8443.
+- Execução manual por Ricardo Moreira.
+- Curso utilizado: Curso conflito composição Docker.
+
+As duas abas abriram a composição contendo somente DOCKER-VALIDACAO-001.
+Na primeira aba, DOCKER-KIT-002 foi acrescentado e a composição foi salva.
+
+Na segunda aba, ainda com a composição original aberta, foi selecionado
+DOCKER-PERSIST-001 e realizada uma tentativa de salvar. A aplicação recusou
+a alteração com a mensagem de composição modificada, preservando a seleção
+do formulário e os dados gravados pela primeira aba.
+
+Após cancelar, atualizar a página e reabrir a composição, foram confirmados
+DOCKER-KIT-002 e DOCKER-VALIDACAO-001 selecionados e DOCKER-PERSIST-001
+desmarcado.
+
+O contrato passou a exigir expectedMaterialCodes na substituição da
+composição. A comparação ignora a ordem e recusa com HTTP 409 os códigos
+originais que diferirem dos atuais. A ausência do campo retorna HTTP 400.
+
+Validações automatizadas locais concluídas:
+
+- Backend: 190 testes, sem falhas, erros ou testes ignorados.
+- O total do backend inclui SevenEventsReportTest, demonstrativo que
+  permanece fora do versionamento.
+- CourseCompositionWebTest: sete cenários aprovados.
+- Frontend: 41 testes aprovados, além de build e lint.
+- Imagens Docker atualizadas e aplicação disponível em HTTPS.
+
+A comparação utiliza os códigos originais, sem contador de versão.
+Mudanças revertidas aos mesmos códigos não são identificadas.
+Essa validação não comprova todos os conflitos possíveis nem substitui
+a execução da CI ou a homologação no ambiente de produção.

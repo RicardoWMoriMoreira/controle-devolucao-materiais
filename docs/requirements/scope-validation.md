@@ -23,6 +23,8 @@ Não cria novas rotas, regras ou identificadores RF.
 - Cadastrar nome e lista de materiais existentes e ativos.
 - Permitir composição vazia, sem códigos repetidos.
 - Substituir a composição completa.
+- Exigir a composição original na alteração e recusar com 409 quando
+  seus códigos diferirem dos atuais, independentemente da ordem.
 - Preservar os itens de eventos anteriores após alterar a composição.
 - Inativar e reativar preservando identificação e composição.
 - Reativar um curso não reativa seus materiais.
@@ -92,15 +94,17 @@ Não representa cobertura automatizada integral nem aprovação em produção.
 | Evento anterior preservado após alterar composição | Aprovado | validation-docker-e2e.md, testes adicionais |
 | PDF sem correspondências | Aprovado | validation-docker-e2e.md, testes adicionais |
 | Recusa de dados inválidos e duplicidades | Parcialmente aprovado | Entrega acima do recebido e número de evento duplicado verificados; demais casos pendentes |
-| Conflitos concorrentes | Parcialmente verificado por testes automatizados | Duas correções simultâneas no PostgreSQL verificadas; demais cenários pendentes |
+| Composição alterada com formulário desatualizado | Aprovado | Teste manual com duas abas no Docker HTTPS e testes automatizados |
+| Conflitos concorrentes | Parcialmente verificado | Duas correções simultâneas no PostgreSQL verificadas; composição desatualizada recusada; demais cenários pendentes |
 
 ## Limites do escopo atual
 
 - Não há cadastro público de usuários; o inicial usa bootstrap explícito.
 - As listagens não possuem paginação.
 - A confirmação da devolução é por evento, sem devolução parcial por item.
-- O formulário de composição não envia a versão originalmente aberta;
-  a detecção de concorrência usa o estado carregado durante a requisição.
+- O formulário de composição envia os códigos originalmente abertos.
+  A proteção compara conjuntos de códigos, sem contador de versão;
+  alterações revertidas aos mesmos códigos não são identificadas.
 - Rascunhos ficam na memória da página, sem salvamento automático.
 - Papéis e permissões distintos não foram definidos nesta revisão.
 - CI publicada, mas execução pendente da liberação da conta GitHub.

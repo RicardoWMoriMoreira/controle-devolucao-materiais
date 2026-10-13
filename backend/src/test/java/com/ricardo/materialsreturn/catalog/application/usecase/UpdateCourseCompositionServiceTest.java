@@ -41,7 +41,7 @@ class UpdateCourseCompositionServiceTest {
                 same(original), any(Course.class)
         )).thenReturn(true);
 
-        Course updated = service.update(id, List.of("PR.0354", " SN.0201 "));
+        Course updated = service.update(id, List.of("PR.0354", " SN.0201 "), List.of("PR.0354"));
 
         assertEquals(List.of("PR.0354"), original.getMaterialCodes());
         assertEquals(List.of("PR.0354", "SN.0201"), updated.getMaterialCodes());
@@ -54,7 +54,7 @@ class UpdateCourseCompositionServiceTest {
         when(courses.findById(id)).thenReturn(Optional.empty());
 
         assertThrows(CourseNotFoundException.class, () ->
-                service.update(id, List.of("PR.0354"))
+                service.update(id, List.of("PR.0354"), List.of("PR.0354"))
         );
 
         verifyNoInteractions(materials);
@@ -67,7 +67,7 @@ class UpdateCourseCompositionServiceTest {
         when(materials.findByCode("INEXISTENTE")).thenReturn(Optional.empty());
 
         var exception = assertThrows(IllegalArgumentException.class, () ->
-                service.update(id, List.of("INEXISTENTE"))
+                service.update(id, List.of("INEXISTENTE"), List.of("PR.0354"))
         );
 
         assertEquals("Material nao cadastrado: INEXISTENTE", exception.getMessage());
@@ -81,7 +81,7 @@ class UpdateCourseCompositionServiceTest {
                 .thenReturn(Optional.of(material("PR.0354").deactivate()));
 
         var exception = assertThrows(IllegalArgumentException.class, () ->
-                service.update(id, List.of("PR.0354"))
+                service.update(id, List.of("PR.0354"), List.of("PR.0354"))
         );
 
         assertEquals("Material inativo: PR.0354", exception.getMessage());
@@ -93,7 +93,7 @@ class UpdateCourseCompositionServiceTest {
         when(courses.findById(id)).thenReturn(Optional.of(originalCourse()));
 
         assertThrows(IllegalArgumentException.class, () ->
-                service.update(id, List.of("PR.0354", " PR.0354 "))
+                service.update(id, List.of("PR.0354", " PR.0354 "), List.of("PR.0354"))
         );
 
         verifyNoInteractions(materials);
@@ -108,7 +108,87 @@ class UpdateCourseCompositionServiceTest {
         when(courses.updateCompositionIfUnchanged(any(), any())).thenReturn(false);
 
         assertThrows(IllegalStateException.class, () ->
-                service.update(id, List.of("PR.0354"))
+                service.update(id, List.of("PR.0354"), List.of("PR.0354"))
         );
+    }
+
+    @Test
+    void shouldRejectOutdatedBrowserCompositionEvenWithSameMaterialCount() {
+        Course current = new Course(id, "Brigada", List.of("SN.0201"));
+        when(courses.findById(id)).thenReturn(Optional.of(current));
+
+        var exception = assertThrows(IllegalStateException.class, () ->
+                service.update(id, List.of("MA.0037"), List.of("PR.0354"))
+        );
+
+        assertEquals(
+                "A composicao mudou. Consulte o curso antes de tentar novamente.",
+                exception.getMessage()
+        );
+        assertEquals(List.of("SN.0201"), current.getMaterialCodes());
+        verifyNoInteractions(materials);
+        verify(courses, never()).updateCompositionIfUnchanged(any(), any());
+    }
+
+    @Test
+    void shouldAcceptOriginalCompositionInDifferentOrder() {
+        Course current = new Course(
+                id, "Brigada", List.of("PR.0354", "SN.0201")
+        );
+        when(courses.findById(id)).thenReturn(Optional.of(current));
+        when(materials.findByCode("PR.0354"))
+                .thenReturn(Optional.of(material("PR.0354")));
+        when(courses.updateCompositionIfUnchanged(any(), any())).thenReturn(true);
+
+        Course updated = service.update(
+                id,
+                List.of("PR.0354"),
+                List.of(" SN.0201 ", "PR.0354")
+        );
+
+        assertEquals(List.of("PR.0354"), updated.getMaterialCodes());
+        assertEquals(List.of("PR.0354", "SN.0201"), current.getMaterialCodes());
+        verify(courses).updateCompositionIfUnchanged(current, updated);
+    }
+
+    @Test
+    void shouldAcceptEmptyOriginalAndNewCompositions() {
+        Course current = new Course(id, "Brigada", List.of());
+        when(courses.findById(id)).thenReturn(Optional.of(current));
+        when(courses.updateCompositionIfUnchanged(any(), any())).thenReturn(true);
+
+        Course updated = service.update(id, List.of(), List.of());
+
+        assertTrue(updated.getMaterialCodes().isEmpty());
+        verifyNoInteractions(materials);
+        verify(courses).updateCompositionIfUnchanged(current, updated);
+    }
+
+    @Test
+    void shouldRejectMissingOriginalCompositionWithoutUpdating() {
+        when(courses.findById(id)).thenReturn(Optional.of(originalCourse()));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.update(id, List.of("PR.0354"), null)
+        );
+
+        verifyNoInteractions(materials);
+        verify(courses, never()).updateCompositionIfUnchanged(any(), any());
+    }
+
+    @Test
+    void shouldRejectRepeatedCodesInOriginalComposition() {
+        when(courses.findById(id)).thenReturn(Optional.of(originalCourse()));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.update(
+                        id,
+                        List.of("PR.0354"),
+                        List.of("PR.0354", " PR.0354 ")
+                )
+        );
+
+        verifyNoInteractions(materials);
+        verify(courses, never()).updateCompositionIfUnchanged(any(), any());
     }
 }

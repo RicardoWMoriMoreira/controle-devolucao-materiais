@@ -6,5 +6,9 @@ import java.util.UUID;
 
 public interface UpdateCourseCompositionUseCase {
 
-    Course update(UUID courseId, List<String> materialCodes);
+    Course update(
+            UUID courseId,
+            List<String> materialCodes,
+            List<String> expectedMaterialCodes
+    );
 }

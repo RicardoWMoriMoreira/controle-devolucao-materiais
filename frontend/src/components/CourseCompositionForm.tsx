@@ -80,7 +80,11 @@ export default function CourseCompositionForm({
     onBusyChange?.(true)
 
     try {
-      const updated = await updateCourseComposition(course.id, selectedCodes)
+      const updated = await updateCourseComposition(
+        course.id,
+        selectedCodes,
+        originalCodes,
+      )
       onDirtyChange?.(false)
       onSaved(updated)
     } catch (cause) {

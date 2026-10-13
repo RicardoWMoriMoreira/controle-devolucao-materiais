@@ -5,6 +5,7 @@ import com.ricardo.materialsreturn.catalog.application.port.in.UpdateCourseCompo
 import com.ricardo.materialsreturn.catalog.application.port.out.CourseRepository;
 import com.ricardo.materialsreturn.catalog.application.port.out.MaterialRepository;
 import com.ricardo.materialsreturn.catalog.domain.Course;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -24,13 +25,31 @@ public final class UpdateCourseCompositionService
     }
 
     @Override
-    public Course update(UUID courseId, List<String> materialCodes) {
+    public Course update(
+            UUID courseId,
+            List<String> materialCodes,
+            List<String> expectedMaterialCodes
+    ) {
         if (courseId == null) {
             throw new IllegalArgumentException("Informe o identificador do curso.");
         }
 
         Course original = courses.findById(courseId)
                 .orElseThrow(CourseNotFoundException::new);
+
+        if (expectedMaterialCodes == null) {
+            throw new IllegalArgumentException("Informe a composicao original do curso.");
+        }
+
+        Course expected = original.withComposition(expectedMaterialCodes);
+
+        if (!new HashSet<>(original.getMaterialCodes()).equals(
+                new HashSet<>(expected.getMaterialCodes())
+        )) {
+            throw new IllegalStateException(
+                    "A composicao mudou. Consulte o curso antes de tentar novamente."
+            );
+        }
 
         Course updated = original.withComposition(materialCodes);
 

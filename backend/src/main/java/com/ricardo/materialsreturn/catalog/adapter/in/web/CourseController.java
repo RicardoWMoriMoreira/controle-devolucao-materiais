@@ -58,7 +58,9 @@ public class CourseController {
             @Valid @RequestBody UpdateCourseCompositionRequest request
     ) {
         return CourseResponse.from(
-                updateUseCase.update(id, request.materialCodes())
+                updateUseCase.update(
+                        id, request.materialCodes(), request.expectedMaterialCodes()
+                )
         );
     }
 
@@ -74,4 +76,3 @@ public class CourseController {
         return ResponseEntity.noContent().build();
     }
 }
-

@@ -12,6 +12,13 @@ public record UpdateCourseCompositionRequest(
                 @NotBlank(message = "Informe um codigo de material valido.")
                 @Size(max = 100, message = "O codigo deve ter no maximo 100 caracteres.")
                 String
-        > materialCodes
+        > materialCodes,
+
+        @NotNull(message = "Informe a composicao original do curso.")
+        List<
+                @NotBlank(message = "Informe um codigo de material original valido.")
+                @Size(max = 100, message = "O codigo deve ter no maximo 100 caracteres.")
+                String
+        > expectedMaterialCodes
 
 ) {}

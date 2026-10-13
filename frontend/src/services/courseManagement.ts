@@ -1,4 +1,4 @@
-﻿import { getCsrf } from './auth'
+import { getCsrf } from './auth'
 import { SessionExpiredError } from './events'
 import type { Course } from './events'
 
@@ -61,6 +61,7 @@ export async function registerCourse(
 export async function updateCourseComposition(
   courseId: string,
   materialCodes: string[],
+  expectedMaterialCodes: string[],
 ): Promise<Course> {
   const csrf = await getCsrf()
 
@@ -73,7 +74,7 @@ export async function updateCourseComposition(
         'Content-Type': 'application/json',
         [csrf.headerName]: csrf.token,
       },
-      body: JSON.stringify({ materialCodes }),
+      body: JSON.stringify({ materialCodes, expectedMaterialCodes }),
     },
   )
 

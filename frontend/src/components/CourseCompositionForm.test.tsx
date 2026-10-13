@@ -135,6 +135,7 @@ describe('CourseCompositionForm — alterações não salvas', () => {
     expect(updateCourseComposition).toHaveBeenCalledExactlyOnceWith(
       course.id,
       ['SN.0201', 'MA.0037'],
+      ['PR.0354', 'SN.0201'],
     )
     expect(form.fire).not.toBeChecked()
     expect(form.firstAid).toBeChecked()
@@ -146,5 +147,74 @@ describe('CourseCompositionForm — alterações não salvas', () => {
     expect(form.onDirtyChange).toHaveBeenLastCalledWith(true)
     expect(form.onBusyChange).toHaveBeenCalledWith(true)
     expect(form.onBusyChange).toHaveBeenLastCalledWith(false)
+  })
+})
+
+describe('CourseCompositionForm — composição original', () => {
+  it('envia a composição da abertura ao salvar a nova seleção', async () => {
+    const updated: Course = {
+      ...course,
+      materialCodes: ['SN.0201', 'MA.0037'],
+    }
+    vi.mocked(updateCourseComposition).mockResolvedValueOnce(updated)
+    const form = renderForm()
+
+    await form.user.click(form.fire)
+    await form.user.click(form.kit)
+    await form.user.click(
+      screen.getByRole('button', { name: 'Salvar composição' }),
+    )
+
+    expect(updateCourseComposition).toHaveBeenCalledExactlyOnceWith(
+      course.id,
+      ['SN.0201', 'MA.0037'],
+      ['PR.0354', 'SN.0201'],
+    )
+    expect(form.onSaved).toHaveBeenCalledExactlyOnceWith(updated)
+    expect(form.onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it('preserva a seleção e a composição original após conflito e nova tentativa', async () => {
+    vi.mocked(updateCourseComposition).mockRejectedValue(
+      new Error('A composição mudou. Consulte o curso novamente.'),
+    )
+    const form = renderForm()
+
+    await form.user.click(form.fire)
+    await form.user.click(form.kit)
+    await form.user.click(
+      screen.getByRole('button', { name: 'Salvar composição' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A composição mudou. Consulte o curso novamente.',
+    )
+    expect(form.fire).not.toBeChecked()
+    expect(form.firstAid).toBeChecked()
+    expect(form.kit).toBeChecked()
+    expect(form.onSaved).not.toHaveBeenCalled()
+    expect(form.onDirtyChange).toHaveBeenLastCalledWith(true)
+
+    await form.user.click(form.fire)
+    await form.user.click(
+      screen.getByRole('button', { name: 'Salvar composição' }),
+    )
+
+    expect(updateCourseComposition).toHaveBeenCalledTimes(2)
+    expect(updateCourseComposition).toHaveBeenNthCalledWith(
+      2,
+      course.id,
+      ['SN.0201', 'MA.0037', 'PR.0354'],
+      ['PR.0354', 'SN.0201'],
+    )
+    expect(form.fire).toBeChecked()
+    expect(form.firstAid).toBeChecked()
+    expect(form.kit).toBeChecked()
+    expect(form.onSaved).not.toHaveBeenCalled()
+    expect(form.onDirtyChange).toHaveBeenLastCalledWith(true)
+    expect(form.onBusyChange).toHaveBeenLastCalledWith(false)
+    expect(screen.getByRole('button', {
+      name: 'Salvar composição',
+    })).toBeEnabled()
   })
 })

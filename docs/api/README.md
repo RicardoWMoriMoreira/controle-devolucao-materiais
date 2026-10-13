@@ -110,7 +110,7 @@ Filtros:
 | --- | --- | --- | --- |
 | POST | /courses | name, materialCodes | 201: Course |
 | GET | /courses | active opcional | 200: Course[] |
-| PUT | /courses/{id}/composition | materialCodes | 200: Course |
+| PUT | /courses/{id}/composition | materialCodes, expectedMaterialCodes | 200: Course |
 | POST | /courses/{id}/deactivate | Sem corpo | 204 |
 | POST | /courses/{id}/reactivate | Sem corpo | 204 |
 
@@ -137,7 +137,10 @@ Resposta Course:
 Substituição da composição:
 
 ```json
-{"materialCodes": ["PR.0354", "SN.0201", "MA.0037"]}
+{
+  "materialCodes": ["PR.0354", "SN.0201", "MA.0037"],
+  "expectedMaterialCodes": ["PR.0354"]
+}
 ```
 
 Regras:
@@ -155,8 +158,18 @@ Regras:
 - Reativar um curso não reativa seus materiais.
 - O cadastro de eventos continua exigindo materiais ativos na composição.
 - Conflito detectado na alteração da composição retorna 409.
-- A comparação de concorrência usa o estado carregado durante a requisição.
-  O contrato não recebe uma versão da composição aberta no formulário.
+- No PUT, expectedMaterialCodes é obrigatório e representa a composição
+  existente quando o formulário foi aberto; pode ser uma lista vazia.
+- Os códigos originais seguem as regras de preenchimento, tamanho e
+  ausência de repetição. A comparação ignora a ordem dos materiais.
+- Se a composição original informada diferir da composição atual,
+  a alteração é recusada com 409, preservando os dados atuais.
+- A ausência de expectedMaterialCodes retorna 400.
+- Clientes da API precisam enviar os dois campos no PUT.
+- A gravação também verifica mudanças detectadas durante a requisição.
+- Essa proteção compara códigos; não utiliza um contador de versão.
+  Uma composição alterada e depois restaurada aos mesmos códigos
+  não é identificada como diferente.
 
 Filtros:
 - /courses: todos.
