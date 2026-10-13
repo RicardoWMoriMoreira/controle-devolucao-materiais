@@ -509,3 +509,32 @@ SevenEventsReportTest, demonstrativo fora do versionamento.
 
 Essa evidência não utiliza banco real nem representa execução da CI
 ou homologação em produção.
+
+## Validação HTTP adicional da correção de quantidades
+
+- Data da execução: 13/10/2026.
+- Teste: EventCorrectionWebTest.
+- Ambiente: teste web local com MockMvc e Spring Security.
+- Controller, serviço de correção e domínio reais;
+  repositório de eventos simulado.
+
+Foram acrescentados nove cenários aos 17 existentes, totalizando
+26 testes aprovados:
+
+- Evento inexistente retornando HTTP 404.
+- Material fora do evento retornando HTTP 400, conforme a regra atual.
+- Cada quantidade original ausente, nula ou negativa retornando HTTP 400.
+- Quantidade entregue original acima da recebida original
+  retornando HTTP 400.
+
+Nenhum dos novos pedidos recusados chamou a gravação da correção.
+Os valores originais inválidos foram recusados antes de consultar
+o repositório. Nos cenários com evento original disponível, suas
+quantidades e situação permaneceram preservadas.
+
+A validação completa local do backend executou 309 testes, sem falhas,
+erros ou testes ignorados, e gerou o JAR. Esse total inclui
+SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência não utiliza banco real nem representa execução da CI
+ou homologação em produção.

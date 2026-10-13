@@ -241,6 +241,125 @@ class EventCorrectionWebTest {
         );
     }
 
+    @Test
+    void shouldReturnNotFoundForMissingEventWithoutCorrecting() throws Exception {
+        when(repository.findByNumber("WEB-001")).thenReturn(Optional.empty());
+
+        mvc.perform(patch(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCorrectionBody()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+
+        verify(repository).findByNumber("WEB-001");
+        verify(repository, never()).correctIfUnchanged(any(), any());
+    }
+
+    @Test
+    void shouldRejectMaterialOutsideEventWithoutCorrecting() throws Exception {
+        mvc.perform(patch("/events/WEB-001/items/OUTSIDE-001/quantities")
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCorrectionBody()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value(
+                        "Material nao pertence ao evento."));
+
+        verify(repository, never()).correctIfUnchanged(any(), any());
+        assertOriginalQuantitiesPreserved();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest(name = "{0}: {1}")
+    @org.junit.jupiter.params.provider.MethodSource("additionalInvalidOriginalQuantities")
+    void shouldRejectAdditionalInvalidOriginalQuantities(
+            String field,
+            String scenario,
+            String body
+    ) throws Exception {
+        mvc.perform(patch(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors[0].field").value(field));
+
+        verifyNoInteractions(repository);
+        assertOriginalQuantitiesPreserved();
+    }
+
+    static java.util.stream.Stream<
+            org.junit.jupiter.params.provider.Arguments
+    > additionalInvalidOriginalQuantities() {
+        var fields = java.util.Map.of(
+                "expectedReceivedQuantity", "20",
+                "expectedDistributedQuantity", "11"
+        );
+
+        return fields.entrySet().stream().flatMap(entry -> {
+            String token = "\"" + entry.getKey() + "\":" + entry.getValue();
+            String body = validCorrectionBody();
+
+            return java.util.stream.Stream.of(
+                    org.junit.jupiter.params.provider.Arguments.of(
+                            entry.getKey(),
+                            "ausente",
+                            body.replace("," + token, "")
+                    ),
+                    org.junit.jupiter.params.provider.Arguments.of(
+                            entry.getKey(),
+                            "nulo",
+                            body.replace(token, "\"" + entry.getKey() + "\":null")
+                    ),
+                    org.junit.jupiter.params.provider.Arguments.of(
+                            entry.getKey(),
+                            "negativo",
+                            body.replace(token, "\"" + entry.getKey() + "\":-1")
+                    )
+            );
+        });
+    }
+
+    @Test
+    void shouldRejectOriginalDistributionAboveOriginalReceived()
+            throws Exception {
+        mvc.perform(patch(URL)
+                        .with(user("ricardo"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validCorrectionBody().replace(
+                                "\"expectedDistributedQuantity\":11",
+                                "\"expectedDistributedQuantity\":21")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        verifyNoInteractions(repository);
+        assertOriginalQuantitiesPreserved();
+    }
+
+    private static String validCorrectionBody() {
+        return """
+                {"receivedQuantity":20,"distributedQuantity":15,"expectedReceivedQuantity":20,"expectedDistributedQuantity":11}
+                """;
+    }
+
+    private void assertOriginalQuantitiesPreserved() {
+        assertEquals(
+                com.ricardo.materialsreturn.events.domain.ReturnStatus.NAO_ENTREGUE,
+                original.getReturnStatus()
+        );
+        assertEquals(1, original.getItems().size());
+        assertEquals("PR.0354", original.getItems().getFirst().getMaterialCode());
+        assertEquals(20, original.getItems().getFirst().getReceivedQuantity());
+        assertEquals(11, original.getItems().getFirst().getDistributedQuantity());
+        assertEquals(9, original.getItems().getFirst().getReturnQuantity());
+    }
+
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
