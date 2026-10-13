@@ -108,8 +108,9 @@ A aplicação principal respondeu HTTP 200 em /api/auth/csrf.
 Esta evidência valida a proposta em um banco separado. O Compose
 principal ainda utiliza materials_app com privilégios de superusuário.
 
-Não foram executadas migrações novas com o papel de migrações:
-a cópia restaurada já estava na versão 6.
+Na primeira verificação, a cópia restaurada já estava na versão 6.
+A execução posterior em banco vazio confirmou a aplicação das seis
+migrações com um papel sem privilégios administrativos.
 
 A validação não cobre todas as operações da aplicação nem define
 o processo definitivo de implantação.
@@ -117,7 +118,7 @@ o processo definitivo de implantação.
 Antes da implantação, ainda é necessário:
 
 - Preparar um procedimento reproduzível de criação dos papéis e grants.
-- Validar a aplicação das migrações em banco vazio.
+- Automatizar a execução das migrações em banco vazio, já validada manualmente.
 - Executar migrações separadamente da aplicação.
 - Garantir grants adequados para tabelas criadas por migrações futuras.
 - Configurar credenciais e exposição de rede no ambiente hospedado.
@@ -126,3 +127,38 @@ A execução normal proposta usa somente a credencial da aplicação,
 com Flyway desabilitado, após a conclusão das migrações.
 
 Esta validação não representa execução da CI ou homologação em produção.
+
+## Migrações aplicadas em banco vazio
+
+- Data da execução: 13/10/2026.
+- Banco: materials_migration_20261013_151650_822ed027.
+- Papel: materials_migrator_ad1ce2ab.
+- PostgreSQL 18.6 no Docker, backend com perfil prod.
+
+O banco foi criado com template0. A consulta inicial confirmou
+zero tabelas no schema public.
+
+O papel recebeu a propriedade do banco e do schema public,
+sem privilégios de superusuário, criação de bancos, criação de papéis,
+replicação ou bypass de RLS. Sua autenticação por TCP foi confirmada.
+
+Um backend temporário executou o Flyway com esse papel.
+As migrações V1 a V6 foram aplicadas com sucesso, partindo do schema vazio.
+
+O histórico confirmou seis registros com success=true e
+installed_by=materials_migrator_ad1ce2ab. As sete tabelas, incluindo
+flyway_schema_history, pertenciam ao mesmo papel.
+
+O Hibernate validou a estrutura e o backend concluiu a inicialização.
+As contagens de materiais, cursos, eventos e usuários permaneceram zero.
+
+Ao terminar, o container temporário foi encerrado e removido,
+e o papel foi alterado para NOLOGIN. O banco foi preservado.
+A aplicação principal respondeu HTTP 200 em /api/auth/csrf.
+
+Essa execução utilizou a conta de migrações também no datasource
+do backend temporário. Ela comprova a aplicação das migrações com
+permissões limitadas, mas não implementa um processo independente
+de migração nem substitui a execução normal com a conta da aplicação.
+
+O Compose principal permaneceu inalterado.
