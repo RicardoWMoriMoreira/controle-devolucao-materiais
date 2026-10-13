@@ -35,3 +35,45 @@ no ambiente de hospedagem. A execução da CI no GitHub permanece pendente
 da liberação da conta.
 
 Os registros de teste foram mantidos no banco Docker.
+
+## Homologação adicional
+
+- Data da confirmação: 13/10/2026.
+- Referência do repositório durante a rodada: b3170f6.
+- Ambiente: mesma aplicação Docker HTTPS local.
+- Execução manual por Ricardo Moreira, com confirmação dos passos
+  e capturas de tela durante os testes.
+
+| Cenário | Resultado observado |
+| --- | --- |
+| Reabertura e nova confirmação | DOCKER-E2E-001 passou de Entregue para Não entregue e novamente para Entregue, preservando as quantidades 22, 16 e 6 |
+| Saldos iguais a zero | DOCKER-ZERO-001 apresentou Sem materiais a devolver; passos da interface, PDF e consulta após F5 foram confirmados |
+| PDF sem correspondências | Pesquisa sem resultados gerou PDF com mensagem de ausência de eventos; a consulta voltou ao normal após limpar a pesquisa |
+| Alteração da composição | DOCKER-COMP-002 apresentou os dois materiais; eventos anteriores mantiveram a composição e as quantidades, conforme confirmação do executor |
+| Material inativo | Cadastro recusado enquanto DOCKER-KIT-002 estava inativo; preenchimento preservado |
+| Material reativado | DOCKER-INATIVO-001 foi cadastrado após reativar DOCKER-KIT-002 |
+| Curso inativo | Curso indisponível para novo cadastro; histórico preservado conforme confirmação do executor |
+| Curso reativado | Curso voltou à seleção com os dois materiais; persistência após F5 confirmada |
+| Número de evento duplicado | Tentativa com DOCKER-INATIVO-001 recusada, preservando o preenchimento |
+| Quantidade inválida | Navegador impediu entrega de 11 unidades quando o recebido era 10 |
+| Quantidade corrigida | DOCKER-INVALIDO-001 cadastrado com kit 10/8/2 e material de persistência 20/15/5 |
+
+As quantidades acima seguem a ordem recebido, entregue aos alunos
+e a devolver.
+
+DOCKER-COMP-001 foi criado antes da composição corrigida.
+DOCKER-COMP-002 foi utilizado para validar o novo evento com dois materiais.
+
+### Pendências identificadas
+
+- Uma mensagem de duplicidade anterior permaneceu visível após alterar
+  o número do evento. Revisar a limpeza das mensagens durante a edição.
+- A recusa de quantidade inválida foi observada na validação do navegador;
+  esta rodada não comprova isoladamente a recusa pela API.
+- Demais campos inválidos e duplicidades de materiais precisam de
+  evidências específicas.
+- Conflitos concorrentes continuam pendentes de revisão da implementação
+  e das evidências automatizadas.
+
+Esta rodada amplia a homologação manual local; não representa aprovação
+de segurança, execução bem-sucedida da CI ou homologação em produção.

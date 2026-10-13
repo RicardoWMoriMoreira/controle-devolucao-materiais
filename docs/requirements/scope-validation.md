@@ -84,12 +84,12 @@ Não representa cobertura automatizada integral nem aprovação em produção.
 | Confirmação da devolução | Aprovado | validation-docker-e2e.md |
 | PDF com pesquisa e situação pendente/entregue | Aprovado | validation-docker-e2e.md |
 | Consulta dos dados após F5 | Aprovado | validation-docker-e2e.md |
-| Reabertura e nova confirmação da devolução | Pendente | Ainda não homologado neste ambiente |
-| Evento com todos os saldos iguais a zero | Pendente | Ainda não homologado neste ambiente |
-| Inativação e reativação de materiais e cursos | Pendente | Ainda não homologado neste ambiente |
-| Evento anterior preservado após alterar composição | Pendente | Ainda não homologado neste ambiente |
-| PDF sem correspondências | Pendente | Ainda não homologado neste ambiente |
-| Recusa de dados inválidos e duplicidades | Pendente | Consolidar evidências neste ambiente |
+| Reabertura e nova confirmação da devolução | Aprovado | validation-docker-e2e.md, testes adicionais |
+| Evento com todos os saldos iguais a zero | Aprovado | validation-docker-e2e.md, testes adicionais |
+| Inativação e reativação de materiais e cursos | Aprovado | validation-docker-e2e.md, testes adicionais |
+| Evento anterior preservado após alterar composição | Aprovado | validation-docker-e2e.md, testes adicionais |
+| PDF sem correspondências | Aprovado | validation-docker-e2e.md, testes adicionais |
+| Recusa de dados inválidos e duplicidades | Parcialmente aprovado | Entrega acima do recebido e número de evento duplicado verificados; demais casos pendentes |
 | Conflitos concorrentes | Pendente | Revisar implementação e evidências automatizadas |
 
 ## Limites do escopo atual
