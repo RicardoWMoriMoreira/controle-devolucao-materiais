@@ -73,8 +73,17 @@ DOCKER-COMP-002 foi utilizado para validar o novo evento com dois materiais.
   no Windows e durante o build Docker.
 - A recusa de quantidade inválida foi observada na validação do navegador;
   esta rodada não comprova isoladamente a recusa pela API.
-- Demais campos inválidos e duplicidades de materiais precisam de
-  evidências específicas.
+- Em 13/10/2026, foram confirmados manualmente: recusa do código de
+  material duplicado DOCKER-PERSIST-001, preservação do material original,
+  recusa de descrição vazia ou composta apenas por espaços e cadastro
+  de DOCKER-VALIDACAO-001 com descrição válida e tipo APOSTILA.
+  A consulta após F5 confirmou um único registro com esse código.
+- Também foram confirmadas a recusa de nome de curso vazio ou composto
+  apenas por espaços e a criação de Curso validação Docker com somente
+  DOCKER-VALIDACAO-001. Nome, situação ativa e composição persistiram
+  após F5.
+- Outros casos de dados inválidos previstos no contrato ainda precisam
+  de revisão das evidências; a aprovação dessa categoria permanece parcial.
 - Conflitos concorrentes continuam pendentes de revisão da implementação
   e das evidências automatizadas.
 
