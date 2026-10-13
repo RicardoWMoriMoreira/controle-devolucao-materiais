@@ -4,3 +4,4 @@ backend.zip
 .env
 /.clj-kondo/
 /.lsp/
+/.certs/
