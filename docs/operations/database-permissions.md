@@ -119,7 +119,7 @@ Antes da implantação, ainda é necessário:
 
 - Preparar um procedimento reproduzível de criação dos papéis e grants.
 - Automatizar a execução das migrações em banco vazio, já validada manualmente.
-- Executar migrações separadamente da aplicação.
+- Integrar o comando independente de migração ao procedimento de implantação.
 - Garantir grants adequados para tabelas criadas por migrações futuras.
 - Configurar credenciais e exposição de rede no ambiente hospedado.
 
@@ -162,3 +162,80 @@ permissões limitadas, mas não implementa um processo independente
 de migração nem substitui a execução normal com a conta da aplicação.
 
 O Compose principal permaneceu inalterado.
+
+## Comando independente de migração
+
+O JAR aceita o argumento --migrate. Nesse modo, executa a API Java
+do Flyway e encerra, sem iniciar o contexto Spring, Tomcat ou Hibernate.
+
+Sem esse argumento, permanece a inicialização normal da aplicação.
+
+O comando exige as variáveis:
+
+- MIGRATION_DB_URL
+- MIGRATION_DB_USERNAME
+- MIGRATION_DB_PASSWORD
+
+As migrações são carregadas de classpath:db/migration, dentro do JAR.
+Configuração obrigatória ausente ou falha de migração produz saída
+diferente de zero. A conclusão bem-sucedida produz código zero.
+
+### Execução pelo PowerShell
+
+O script scripts/Invoke-DatabaseMigration.ps1 recebe DatabaseUrl,
+DatabaseUsername, DockerNetwork e, opcionalmente, Image.
+
+Exemplo, com banco, papel e rede previamente preparados:
+
+```powershell
+.\scripts\Invoke-DatabaseMigration.ps1 `
+    -DatabaseUrl "jdbc:postgresql://database:5432/NOME_DO_BANCO" `
+    -DatabaseUsername "PAPEL_DE_MIGRACOES" `
+    -DockerNetwork "materials-return-local_default"
+```
+
+A imagem padrão é materials-return-backend:local e precisa conter
+a implementação do modo --migrate.
+
+O script solicita a senha sem exibi-la, passa a credencial por variável
+de ambiente e restaura o valor anterior no terminal ao terminar.
+O container é executado com --rm, sem publicação de portas.
+
+O script não cria banco, papéis ou grants e não habilita LOGIN.
+Essas tarefas pertencem ao procedimento administrativo.
+
+### Evidências locais de 13/10/2026
+
+- Backend validado com 309 testes, sem falhas, erros ou testes ignorados.
+  Esse total inclui SevenEventsReportTest, fora do versionamento.
+- Imagem Docker construída com sucesso.
+- Execução sem configuração e sem rede recusada com código 1,
+  indicando a ausência de MIGRATION_DB_URL.
+- Execução direta no banco V6 validou seis migrações, sem reaplicação,
+  e terminou com código 0.
+- Execução direta no banco vazio
+  materials_migration_cli_20261013_153406_b13a9db0 aplicou V1 a V6
+  e terminou com código 0.
+- O histórico confirmou success=true nas seis migrações e
+  installed_by=materials_migrator_ad1ce2ab.
+- As sete tabelas pertenciam ao papel de migrações.
+- Execução pelo script no banco atualizado não reaplicou migrações
+  e terminou com código 0.
+- O papel foi novamente alterado para NOLOGIN após as verificações.
+
+Essas execuções encerraram sem inicializar o servidor web.
+O banco de validação foi preservado.
+
+### Limites
+
+O comando independente foi validado localmente. Sua integração ao
+ambiente hospedado, os grants da aplicação e o procedimento completo
+de implantação permanecem pendentes.
+
+O Compose principal ainda utiliza sua configuração anterior.
+A execução normal com conta restrita deve desabilitar o Flyway e
+receber somente as credenciais necessárias à aplicação.
+
+Os registros anteriores descrevem etapas históricas da validação.
+Esta etapa acrescenta a execução independente, sem substituir
+a homologação do ambiente hospedado ou a execução da CI.
