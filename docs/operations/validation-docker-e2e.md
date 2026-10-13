@@ -84,8 +84,24 @@ DOCKER-COMP-002 foi utilizado para validar o novo evento com dois materiais.
   após F5.
 - Outros casos de dados inválidos previstos no contrato ainda precisam
   de revisão das evidências; a aprovação dessa categoria permanece parcial.
-- Conflitos concorrentes continuam pendentes de revisão da implementação
-  e das evidências automatizadas.
+- A correção concorrente de quantidades foi verificada por teste
+  automatizado com duas transações independentes no PostgreSQL local,
+  usando materials_return_test. Partindo do mesmo estado original,
+  somente uma correção foi aceita; a outra foi recusada e os valores
+  da vencedora permaneceram gravados. Os registros próprios do teste
+  foram removidos ao terminar.
+- EventCorrectionWebTest verificou sete cenários na camada web:
+  sucesso, entrega acima do recebido, quantidade negativa, quantidade
+  ausente, conflito HTTP 409, ausência de CSRF e ausência de autenticação.
+  Controller, serviço de correção e domínio reais foram utilizados,
+  com repositório simulado.
+- Em 13/10/2026, a validação completa local executou 174 testes,
+  sem falhas, erros ou testes ignorados, e gerou o JAR.
+  Esse total inclui o teste demonstrativo SevenEventsReportTest,
+  que permanece fora do versionamento.
+- Essa evidência automatizada é separada da homologação manual Docker.
+  Demais conflitos continuam pendentes. A proteção contra um formulário
+  antigo aberto no navegador não foi implementada por esses testes.
 
 Esta rodada amplia a homologação manual local; não representa aprovação
 de segurança, execução bem-sucedida da CI ou homologação em produção.

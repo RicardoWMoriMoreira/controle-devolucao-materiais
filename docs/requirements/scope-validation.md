@@ -90,7 +90,7 @@ Não representa cobertura automatizada integral nem aprovação em produção.
 | Evento anterior preservado após alterar composição | Aprovado | validation-docker-e2e.md, testes adicionais |
 | PDF sem correspondências | Aprovado | validation-docker-e2e.md, testes adicionais |
 | Recusa de dados inválidos e duplicidades | Parcialmente aprovado | Entrega acima do recebido e número de evento duplicado verificados; demais casos pendentes |
-| Conflitos concorrentes | Pendente | Revisar implementação e evidências automatizadas |
+| Conflitos concorrentes | Parcialmente verificado por testes automatizados | Duas correções simultâneas no PostgreSQL verificadas; demais cenários pendentes |
 
 ## Limites do escopo atual
 
