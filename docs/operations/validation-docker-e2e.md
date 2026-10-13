@@ -319,3 +319,40 @@ Essa evidência complementa a homologação manual Docker HTTPS.
 Não utiliza banco real nem comprova disputa entre cadastros duplicados,
 execução da CI ou homologação em produção. A categoria geral de dados
 inválidos e duplicidades permanece parcialmente aprovada.
+
+## Validação HTTP do cadastro de cursos
+
+- Data da execução: 13/10/2026.
+- Teste: CourseRegistrationWebTest.
+- Ambiente: teste web local com MockMvc e Spring Security.
+- Controller, serviço de cadastro e domínio do curso reais;
+  repositórios simulados.
+
+Foram aprovados 17 cenários:
+
+- Cadastro com material ativo e composição vazia, com HTTP 201.
+- Nome ausente, nulo, vazio ou somente espaços.
+- Composição ausente ou nula.
+- Código de material nulo, vazio, somente espaços ou acima de 100 caracteres.
+- Códigos repetidos na composição.
+- Material não cadastrado ou inativo.
+- Cadastro sem CSRF, com HTTP 403.
+- Cadastro sem autenticação, com HTTP 401.
+
+Os dados inválidos, códigos repetidos e materiais indisponíveis foram
+recusados com HTTP 400, sem salvar o curso. Os casos de validação dos
+campos, repetição, autenticação e CSRF não acessaram os repositórios.
+
+Nos cadastros válidos, foram conferidos os dados enviados para gravação.
+No cadastro com material ativo, o identificador retornado correspondeu
+ao curso enviado ao repositório. O material inativo foi simulado para
+verificar a regra de recusa do serviço.
+
+A validação completa local do backend executou 226 testes, sem falhas,
+erros ou testes ignorados, e gerou o JAR. Esse total inclui
+SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência complementa a homologação manual Docker HTTPS.
+Não utiliza banco real nem representa execução da CI ou homologação
+em produção. A categoria geral de dados inválidos e duplicidades
+permanece parcialmente aprovada.
