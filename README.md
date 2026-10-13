@@ -373,6 +373,8 @@ e /api/auth/csrf na porta 5173. Ambas devem retornar HTTP 200.
 
 ## Documentação
 
+- [Backup e restauração do banco Docker](docs/operations/backup-restore.md)
+
 - [Contrato da API](docs/api/README.md)
 - [Arquitetura inicial](docs/architecture/ADR-001-arquitetura-inicial.md)
 - [Requisitos de cursos](docs/requirements/RF-002-RF-004-cursos.md)
