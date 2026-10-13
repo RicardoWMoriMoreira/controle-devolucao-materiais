@@ -420,6 +420,8 @@ e /api/auth/csrf na porta 5173. Ambas devem retornar HTTP 200.
 
 - [Validação do fluxo completo no Docker HTTPS](docs/operations/validation-docker-e2e.md)
 
+- [Ambiente pessoal de uso local](docs/operations/personal-environment.md)
+
 - [Backup e restauração do banco Docker](docs/operations/backup-restore.md)
 
 - [Validação local de permissões do PostgreSQL](docs/operations/database-permissions.md)

@@ -10,7 +10,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path $PSScriptRoot -Parent
-$composeArgs = @("-f", "compose.yaml", "-f", "compose.https.yaml")
+$composeArgs = @("-f", "compose.personal.yaml")
 
 function Assert-Command([string]$Message) {
     if ($LASTEXITCODE -ne 0) {
@@ -30,8 +30,8 @@ if ($backup.PSIsContainer -or $backup.Length -eq 0) {
 
 Push-Location $projectRoot
 try {
-    if ([string]::IsNullOrWhiteSpace($env:COMPOSE_DB_PASSWORD)) {
-        throw "Configure COMPOSE_DB_PASSWORD neste terminal."
+    if ([string]::IsNullOrWhiteSpace($env:PERSONAL_ADMIN_PASSWORD)) {
+        throw "Configure PERSONAL_ADMIN_PASSWORD neste terminal."
     }
 
     $container = docker compose @composeArgs ps -q database
@@ -53,13 +53,13 @@ try {
             throw "Listagem do backup esta vazia."
         }
 
-        docker exec $container createdb -U materials_app --template=template0 $DatabaseName
+        docker exec $container createdb -U materials_admin --template=template0 $DatabaseName
         Assert-Command "Criacao do banco falhou; um banco existente nao sera substituido"
 
-        docker exec $container pg_restore -U materials_app -d $DatabaseName --exit-on-error --single-transaction --no-owner --no-privileges $remoteFile
+        docker exec $container pg_restore -U materials_admin -d $DatabaseName --exit-on-error --single-transaction --no-owner --no-privileges $remoteFile
         Assert-Command "Restauracao falhou; o banco criado foi mantido para diagnostico"
 
-        docker exec $container psql -U materials_app -d $DatabaseName -v ON_ERROR_STOP=1 -c "SELECT current_database() AS banco, count(*) AS materiais FROM public.materials;"
+        docker exec $container psql -U materials_admin -d $DatabaseName -v ON_ERROR_STOP=1 -c "SELECT current_database() AS banco, count(*) AS materiais FROM public.materials;"
         Assert-Command "Consulta do banco restaurado falhou"
 
         Write-Host "Restauracao concluida no banco separado: $DatabaseName"

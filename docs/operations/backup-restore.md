@@ -4,7 +4,9 @@
 
 - Docker Desktop iniciado com Engine Linux.
 - Serviço database do Compose em execução.
-- COMPOSE_DB_PASSWORD configurada no terminal com a senha do banco Docker.
+- Ambiente pessoal definido por compose.personal.yaml em execução.
+- PERSONAL_ADMIN_PASSWORD e PERSONAL_RUNTIME_PASSWORD configuradas no terminal.
+  O Compose exige ambas para interpretar sua configuração.
 
 Os scripts localizam o projeto pela pasta scripts.
 Execute os exemplos abaixo na raiz do projeto.
@@ -55,9 +57,15 @@ Use uma pasta fora do repositório.
 Guarde cópias protegidas em outro dispositivo ou armazenamento:
 uma cópia no mesmo computador não protege contra a perda dele.
 
-pg_dump copia um banco, não os usuários e demais objetos globais
-do servidor PostgreSQL. Este procedimento depende do usuário
-materials_app já existente e não configura agendamento ou retenção.
+pg_dump copia um banco, não os papéis e demais objetos globais
+do servidor PostgreSQL. Os scripts atuais usam materials_admin,
+no ambiente definido por compose.personal.yaml.
+
+A recuperação para uso real também exige preparar os papéis,
+proprietários e grants, conforme database-permissions.md.
+A restauração de teste não executa essa preparação.
+
+O procedimento ainda não configura agendamento ou retenção.
 
 As permissões e os proprietários originais não são reaplicados
 nessa restauração de teste.
@@ -65,7 +73,7 @@ nessa restauração de teste.
 Os scripts removem seus arquivos temporários do contêiner.
 Uma interrupção abrupta pode impedir essa limpeza.
 
-## Validação realizada
+## Validação histórica no ambiente de testes
 
 Os dois scripts foram executados no ambiente Docker local.
 O backup salvo no Windows foi restaurado em banco separado.
@@ -83,3 +91,26 @@ A aplicação principal continuou disponível na porta 8443.
 
 Essa validação confirma a recuperação do usuário e do material testados;
 não representa uma verificação completa de todos os dados e funcionalidades.
+
+## Validação do ambiente pessoal
+
+Em 13/10/2026, os scripts foram adaptados para compose.personal.yaml
+e para o papel administrativo materials_admin.
+
+O primeiro backup pessoal foi salvo fora do repositório,
+com 14582 bytes e SHA256:
+6022408F05414FFCD43C61AA9E6B3A14F4070C2CD88AD8CDF46C07F591586B05.
+
+A restauração no banco separado
+materials_restore_personal_20261013_160926_ddbeda07 recuperou:
+
+- Ricardo Moreira, usuário ricardo, ativo.
+- Zero materiais, cursos e eventos.
+- Seis migrações aprovadas no histórico do Flyway.
+
+O banco materials_return usado pela aplicação não foi alterado.
+O arquivo de backup e o banco restaurado foram preservados.
+
+Essa evidência confirma a restauração SQL do estado inicial pessoal.
+Não inclui autenticação pela aplicação conectada à cópia restaurada
+nem recuperação de registros de negócio, ainda inexistentes nesse banco.

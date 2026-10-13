@@ -4,7 +4,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path $PSScriptRoot -Parent
-$composeArgs = @("-f", "compose.yaml", "-f", "compose.https.yaml")
+$composeArgs = @("-f", "compose.personal.yaml")
 
 function Assert-Command([string]$Message) {
     if ($LASTEXITCODE -ne 0) {
@@ -14,8 +14,8 @@ function Assert-Command([string]$Message) {
 
 Push-Location $projectRoot
 try {
-    if ([string]::IsNullOrWhiteSpace($env:COMPOSE_DB_PASSWORD)) {
-        throw "Configure COMPOSE_DB_PASSWORD neste terminal."
+    if ([string]::IsNullOrWhiteSpace($env:PERSONAL_ADMIN_PASSWORD)) {
+        throw "Configure PERSONAL_ADMIN_PASSWORD neste terminal."
     }
 
     $container = docker compose @composeArgs ps -q database
@@ -33,7 +33,7 @@ try {
     $localFile = Join-Path (Resolve-Path $OutputDirectory).Path "materials-return-$id.dump"
 
     try {
-        docker exec $container pg_dump -U materials_app -d materials_return -Fc -f $remoteFile
+        docker exec $container pg_dump -U materials_admin -d materials_return -Fc -f $remoteFile
         Assert-Command "Geracao do backup falhou"
 
         $archiveList = docker exec $container pg_restore --list $remoteFile
