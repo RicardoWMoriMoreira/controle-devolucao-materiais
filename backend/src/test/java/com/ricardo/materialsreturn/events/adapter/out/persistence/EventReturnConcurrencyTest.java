@@ -150,6 +150,75 @@ class EventReturnConcurrencyTest {
         }
     }
 
+    @Test
+    void shouldAcceptOnlyOneConcurrentReturnReopening()
+            throws Exception {
+        assertTrue(events.confirmReturnIfPending(number));
+        assertEquals(
+                ReturnStatus.ENTREGUE,
+                events.findByNumber(number).orElseThrow().getReturnStatus()
+        );
+
+        var start = new CyclicBarrier(2);
+        var executor = Executors.newFixedThreadPool(2);
+        workersStopped = false;
+
+        try {
+            var firstResult = executor.submit(
+                    () -> attemptReopening(start)
+            );
+            var secondResult = executor.submit(
+                    () -> attemptReopening(start)
+            );
+
+            boolean firstAccepted = firstResult.get(30, TimeUnit.SECONDS);
+            boolean secondAccepted = secondResult.get(30, TimeUnit.SECONDS);
+
+            assertNotEquals(firstAccepted, secondAccepted,
+                    "Exatamente uma reabertura deve ser aceita.");
+
+            CourseEvent stored = events.findByNumber(number).orElseThrow();
+
+            assertEquals(number, stored.getNumber());
+            assertEquals(courseId, stored.getCourseId());
+            assertEquals(ReturnStatus.NAO_ENTREGUE, stored.getReturnStatus());
+            assertEquals(1, stored.getItems().size());
+
+            EventItem item = stored.getItems().getFirst();
+            assertEquals(code, item.getMaterialCode());
+            assertEquals(20, item.getReceivedQuantity());
+            assertEquals(15, item.getDistributedQuantity());
+            assertEquals(5, item.getReturnQuantity());
+
+            assertFalse(events.reopenReturnIfDelivered(number),
+                    "Uma nova reabertura deve ser recusada.");
+            assertEquals(
+                    ReturnStatus.NAO_ENTREGUE,
+                    events.findByNumber(number).orElseThrow().getReturnStatus()
+            );
+        } finally {
+            executor.shutdownNow();
+            workersStopped = executor.awaitTermination(30, TimeUnit.SECONDS);
+            assertTrue(workersStopped, "As threads devem encerrar ao final.");
+        }
+    }
+
+    private boolean attemptReopening(CyclicBarrier start) {
+        return Boolean.TRUE.equals(transaction().execute(status -> {
+            jdbc.execute("set local lock_timeout = '10s'");
+
+            try {
+                start.await(10, TimeUnit.SECONDS);
+            } catch (Exception exception) {
+                throw new IllegalStateException(
+                        "Falha ao sincronizar as transacoes.", exception
+                );
+            }
+
+            return events.reopenReturnIfDelivered(number);
+        }));
+    }
+
     private boolean attemptConfirmation(CyclicBarrier start) {
         return Boolean.TRUE.equals(transaction().execute(status -> {
             jdbc.execute("set local lock_timeout = '10s'");

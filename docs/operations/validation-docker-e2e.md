@@ -231,3 +231,30 @@ Essa evidência verifica a confirmação concorrente no adaptador PostgreSQL.
 Não verifica isoladamente a resposta HTTP nem cobre reaberturas simultâneas,
 confirmação concorrente com correção ou todas as mudanças de situação.
 Não representa execução da CI ou homologação em produção.
+
+## Reaberturas simultâneas de devolução no PostgreSQL
+
+- Data da execução: 13/10/2026.
+- Teste: EventReturnConcurrencyTest.
+- Ambiente: PostgreSQL local na porta 5433, banco materials_return_test.
+
+Após confirmar a devolução de um evento próprio do teste, duas transações
+independentes tentaram reabrir sua devolução.
+
+Exatamente uma reabertura foi aceita pelo adaptador de persistência.
+A outra foi recusada. A consulta posterior confirmou a situação NAO_ENTREGUE,
+preservando a identificação do evento, o curso e o material, com
+20 recebidos, 15 entregues aos alunos e 5 a devolver.
+
+Uma nova tentativa de reabertura também foi recusada. Os registros
+próprios do teste foram removidos ao terminar.
+
+Os dois testes de EventReturnConcurrencyTest foram aprovados.
+A validação completa local do backend executou 193 testes, sem falhas,
+erros ou testes ignorados, e gerou o JAR. Esse total inclui
+SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência verifica reaberturas concorrentes no adaptador PostgreSQL.
+Operações diferentes concorrentes, como confirmação com correção de
+quantidades, permanecem pendentes. A resposta HTTP, a CI e o ambiente
+de produção não foram verificados por esse teste.
