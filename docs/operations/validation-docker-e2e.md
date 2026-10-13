@@ -178,3 +178,29 @@ A comparação utiliza os códigos originais, sem contador de versão.
 Mudanças revertidas aos mesmos códigos não são identificadas.
 Essa validação não comprova todos os conflitos possíveis nem substitui
 a execução da CI ou a homologação no ambiente de produção.
+
+## Alterações simultâneas de composição no PostgreSQL
+
+- Data da execução: 13/10/2026.
+- Teste: CourseCompositionConcurrencyTest.
+- Ambiente: PostgreSQL local na porta 5433, banco materials_return_test.
+
+Duas transações independentes tentaram substituir a composição do mesmo
+curso, partindo do mesmo estado original. Cada proposta acrescentava
+um material diferente ao material original.
+
+Exatamente uma alteração foi aceita. A outra foi recusada pelo adaptador
+de persistência. A consulta posterior confirmou a composição vencedora,
+sem mistura com a proposta recusada, preservando nome, identificação
+e situação ativa do curso.
+
+O teste utilizou registros próprios e removeu o curso e os três materiais
+ao terminar. A composição original em memória também permaneceu intacta.
+
+O teste isolado foi aprovado. A validação completa local do backend
+executou 191 testes, sem falhas, erros ou testes ignorados, e gerou o JAR.
+Esse total inclui SevenEventsReportTest, demonstrativo fora do versionamento.
+
+Essa evidência verifica a gravação concorrente no PostgreSQL e complementa
+o teste manual de formulário desatualizado. Não comprova todos os conflitos
+de devolução, inativação ou reativação, nem representa execução da CI.
