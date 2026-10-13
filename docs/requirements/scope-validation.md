@@ -74,28 +74,89 @@ Não cria novas rotas, regras ou identificadores RF.
 - Preservar o rascunho do cadastro de eventos durante o download do PDF.
 - Usar HTTPS e cookie Secure no perfil prod.
 
-## Matriz de homologação Docker HTTPS
+## Matriz de homologação manual Docker HTTPS
 
-Aprovação nesta matriz significa teste manual no ambiente local.
+Aprovação nesta matriz significa execução manual no ambiente local.
 Não representa cobertura automatizada integral nem aprovação em produção.
+As evidências detalhadas estão em ../operations/validation-docker-e2e.md.
 
 | Cenário | Estado | Evidência |
 | --- | --- | --- |
-| Login, F5, logout e nova entrada | Aprovado | Execução manual confirmada em 12/10/2026 |
-| Cadastro de curso com material | Aprovado | validation-docker-e2e.md |
-| Cadastro de evento e cálculo do saldo | Aprovado | validation-docker-e2e.md |
-| Correção de quantidades pendentes | Aprovado | validation-docker-e2e.md |
-| Confirmação da devolução | Aprovado | validation-docker-e2e.md |
-| PDF com pesquisa e situação pendente/entregue | Aprovado | validation-docker-e2e.md |
-| Consulta dos dados após F5 | Aprovado | validation-docker-e2e.md |
-| Reabertura e nova confirmação da devolução | Aprovado | validation-docker-e2e.md, testes adicionais |
-| Evento com todos os saldos iguais a zero | Aprovado | validation-docker-e2e.md, testes adicionais |
-| Inativação e reativação de materiais e cursos | Aprovado | validation-docker-e2e.md, testes adicionais |
-| Evento anterior preservado após alterar composição | Aprovado | validation-docker-e2e.md, testes adicionais |
-| PDF sem correspondências | Aprovado | validation-docker-e2e.md, testes adicionais |
-| Recusa de dados inválidos e duplicidades | Parcialmente aprovado | Cadastros de materiais, cursos e eventos cobertos por 15, 17 e 28 testes web; demais casos do contrato pendentes de revisão |
-| Composição alterada com formulário desatualizado | Aprovado | Teste manual com duas abas no Docker HTTPS e testes automatizados |
-| Conflitos concorrentes | Parcialmente verificado | Correções, composições, confirmações e reaberturas simultâneas verificadas no PostgreSQL; disputa entre confirmação e correção verificada na ordem exercitada; formulários desatualizados recusados; demais cenários pendentes |
+| Login, F5, logout e nova entrada | Aprovado | Confirmação manual registrada |
+| Cadastro de curso com material | Aprovado | Fluxo Docker HTTPS |
+| Cadastro de evento e cálculo do saldo | Aprovado | Fluxo Docker HTTPS |
+| Correção de quantidades pendentes | Aprovado | Fluxo Docker HTTPS |
+| Confirmação da devolução | Aprovado | Fluxo Docker HTTPS |
+| PDF com pesquisa e situação pendente/entregue | Aprovado | Fluxo Docker HTTPS |
+| Consulta dos dados após F5 | Aprovado | Fluxo Docker HTTPS |
+| Reabertura e nova confirmação da devolução | Aprovado | Homologação adicional |
+| Evento com todos os saldos iguais a zero | Aprovado | Homologação adicional |
+| Inativação e reativação de materiais e cursos | Aprovado | Homologação adicional |
+| Evento anterior preservado após alterar composição | Aprovado | Homologação adicional |
+| PDF sem correspondências | Aprovado | Homologação adicional |
+| Dados inválidos e duplicidades pela interface | Casos selecionados aprovados | Casos descritos no registro detalhado |
+| Correção com formulário desatualizado | Aprovado | Teste manual com duas abas |
+| Composição com formulário desatualizado | Aprovado | Teste manual com duas abas |
+
+## Evidências automatizadas locais
+
+Última validação completa do backend em 13/10/2026:
+309 testes, sem falhas, erros ou testes ignorados, com geração do JAR.
+
+O total inclui SevenEventsReportTest, demonstrativo fora do versionamento.
+Esse total não deve ser atribuído integralmente ao código versionado.
+
+| Área | Evidência | Alcance |
+| --- | --- | --- |
+| Cadastro de materiais | MaterialRegistrationWebTest: 15 cenários | Sucesso, duplicidade, campos inválidos, autenticação e CSRF |
+| Cadastro de cursos | CourseRegistrationWebTest: 17 cenários | Sucesso, composição vazia, dados inválidos e materiais indisponíveis |
+| Cadastro de eventos | EventRegistrationWebTest: 33 cenários | Composição, duplicidade, quantidades, conversão JSON e segurança |
+| Alteração de composição | CourseCompositionWebTest: 26 cenários | Sucesso, campos inválidos, recursos indisponíveis e conflitos |
+| Correção de quantidades | EventCorrectionWebTest: 26 cenários | Sucesso, dados inválidos, conversão JSON, evento inexistente e conflitos |
+| Confirmação e reabertura | EventReturnWebTest: 14 cenários | Sucesso, situações incompatíveis, evento inexistente e segurança |
+| Correções simultâneas | EventCorrectionConcurrencyTest | Uma correção aceita e outra recusada no PostgreSQL |
+| Composições simultâneas | CourseCompositionConcurrencyTest | Uma alteração aceita e composição vencedora preservada |
+| Confirmações e reaberturas simultâneas | EventReturnConcurrencyTest | Uma operação aceita em cada disputa entre operações iguais |
+| Confirmação concorrente com correção | EventReturnConcurrencyTest | Estado final consistente na ordem exercitada |
+
+Os testes web usam MockMvc, componentes reais e portas simuladas.
+Os testes de concorrência utilizam o PostgreSQL local e o banco
+materials_return_test. Esses tipos de evidência são complementares.
+
+Testes de domínio, serviços, persistência, autenticação e PDF também
+integram a suíte. A tabela destaca os grupos revisados nesta rodada;
+não é um inventário completo dos testes.
+
+O frontend teve 41 testes aprovados, além de build e lint, na última
+execução registrada para essa camada.
+
+## Encerramento desta rodada funcional
+
+Os quatro grupos planejados nesta rodada foram verificados:
+transições HTTP de devolução, conversão dos dados de entrada,
+alteração de composição e correção de quantidades.
+
+A revisão identificou e corrigiu a conversão indevida de quantidades
+fracionárias para inteiros. O contrato exige sua recusa com HTTP 400.
+
+Esta rodada local está concluída dentro do alcance documentado.
+Não significa ausência de defeitos, cobertura integral ou liberação
+para produção.
+
+## Limitações das evidências e próximas etapas
+
+- Cadastros duplicados simultâneos não foram comprovados pelos testes web.
+- A disputa entre confirmação e correção não força as duas ordens possíveis.
+- Outros cruzamentos concorrentes de operações não possuem comprovação integral.
+- A recusa de frações foi testada com MockMvc; a verificação manual do PDF
+  não comprova isoladamente essa recusa no Docker.
+- A comparação de formulários antigos utiliza valores ou códigos,
+  sem contador de versão; mudanças revertidas podem não ser detectadas.
+- Revisão de segurança e configuração de produção permanecem pendentes.
+- A execução da CI permanece bloqueada pela situação da conta GitHub.
+- Hospedagem, implantação pública e homologação hospedada permanecem pendentes.
+- Backups automáticos com cópia externa, monitoramento, procedimentos de
+  atualização e retorno de versão e manual do usuário permanecem pendentes.
 
 ## Limites do escopo atual
 

@@ -373,9 +373,9 @@ A criação automática do usuário inicial fica desabilitada.
 O provisionamento do primeiro usuário deve ser planejado antes
 da implantação.
 
-O perfil prod foi incluído no JAR. A validação da execução com esse
-perfil e da autenticação por HTTPS ainda faz parte da preparação
-da implantação.
+O perfil prod, a autenticação por sessão e o acesso por HTTPS foram
+validados no Docker local. A implantação pública e a homologação
+no ambiente hospedado permanecem pendentes.
 
 ## Integração contínua
 
