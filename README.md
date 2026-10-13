@@ -416,6 +416,8 @@ e /api/auth/csrf na porta 5173. Ambas devem retornar HTTP 200.
 
 ## Documentação
 
+- [Escopo funcional e matriz de validação](docs/requirements/scope-validation.md)
+
 - [Validação do fluxo completo no Docker HTTPS](docs/operations/validation-docker-e2e.md)
 
 - [Backup e restauração do banco Docker](docs/operations/backup-restore.md)
