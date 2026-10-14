@@ -136,3 +136,25 @@ e zero materiais, cursos e eventos. O banco da aplicação foi preservado.
 Essa execução confirmou o funcionamento dos scripts por identificação
 direta do container pessoal. A configuração de autenticação do
 PostgreSQL não foi alterada.
+
+## Cópia manual no OneDrive conferida
+
+Em 14/10/2026, o backup
+materials-return-20261013-161924-5ba59706.dump foi carregado manualmente
+pelo navegador na pasta MaterialsReturn/backups do OneDrive pessoal.
+
+O arquivo foi baixado novamente para Downloads.
+Seu SHA256 correspondeu ao original:
+
+CC9F8837FC138A475BBC0D7DEF8C3E6F79F79D1C7437694E2228DADEA3E51AAE
+
+Essa comparação confirma a integridade da cópia enviada à nuvem.
+O backup original local foi preservado.
+
+A sincronização automática do aplicativo OneDrive permanecia pendente.
+Copiar um arquivo para a pasta local do OneDrive não comprova seu envio.
+Até resolver essa pendência, os novos backups devem ser carregados
+manualmente e sua presença online deve ser conferida.
+
+A cópia na nuvem não substitui a validação de restauração.
+A retenção dos arquivos ainda não foi automatizada.
