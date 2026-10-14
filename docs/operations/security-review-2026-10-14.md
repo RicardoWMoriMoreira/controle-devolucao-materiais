@@ -113,7 +113,7 @@ As evidências detalhadas estão em backup-restore.md.
 - Avaliar limitação de tentativas de login e limites de recursos.
 - Planejar proteção dos backups e do disco em repouso:
   a criptografia do dispositivo estava desativada na consulta realizada.
-- Conferir a CI dos commits de segurança enviados.
+- Backend CI #48 e Frontend CI #48 aprovados no commit 775e08d: 308 testes no backend e 41 no frontend; build e lint do frontend concluidos.
 - Repetir as análises periodicamente e após novas atualizações.
 
 A revisão não autoriza publicar o ambiente na internet sem uma
