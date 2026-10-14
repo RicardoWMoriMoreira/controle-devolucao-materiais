@@ -15,6 +15,9 @@ RUN sed -i 's/\r$//' mvnw \
 
 FROM eclipse-temurin:25-jre
 
+# O backend inicia diretamente o Java e nao utiliza Pebble.
+RUN rm -f /usr/bin/pebble
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
