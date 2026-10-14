@@ -189,6 +189,25 @@ export default function EventsPanel({
     ]) ?? [],
   )
 
+  const pendingByMaterial = new Map<string, number>()
+
+  for (const event of visibleEvents) {
+    if (event.returnStatus !== 'NAO_ENTREGUE') continue
+
+    for (const item of event.items) {
+      if (item.returnQuantity <= 0) continue
+
+      pendingByMaterial.set(
+        item.materialCode,
+        (pendingByMaterial.get(item.materialCode) ?? 0) +
+          item.returnQuantity,
+      )
+    }
+  }
+
+  const pendingMaterialTotals = [...pendingByMaterial.entries()]
+    .sort(([first], [second]) => first.localeCompare(second, 'pt-BR'))
+
   const courseNames = new Map(
     result?.courses.map((course) => [course.id, course.name]) ?? [],
   )
@@ -403,6 +422,47 @@ export default function EventsPanel({
               </tbody>
             ))}
           </table>
+
+          <section
+            aria-labelledby="pending-material-totals-title"
+            style={{ marginTop: '24px' }}
+          >
+            <h3 id="pending-material-totals-title">
+              Totais pendentes por material
+            </h3>
+            <p>
+              Soma das quantidades a devolver dos eventos não entregues
+              exibidos acima. Considera a pesquisa e o filtro selecionados.
+            </p>
+
+            {pendingMaterialTotals.length === 0 ? (
+              <p>Nenhum material pendente de devolução nesta listagem.</p>
+            ) : (
+              <table className="events-table">
+                <caption>Resumo dos materiais a devolver</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Descrição</th>
+                    <th scope="col">Total a devolver</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingMaterialTotals.map(([code, quantity]) => (
+                    <tr key={code}>
+                      <th scope="row">{code}</th>
+                      <td>
+                        {materialNames.get(code) ?? 'Descrição indisponível'}
+                      </td>
+                      <td className="quantity return-quantity">
+                        {quantity}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
         </div>
       )}
     </section>
