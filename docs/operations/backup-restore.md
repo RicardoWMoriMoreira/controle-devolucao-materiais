@@ -249,3 +249,34 @@ e esta documentação, mas não instala a tarefa em outro computador.
 O backup agendado não encerra os serviços, não exclui arquivos
 e não envia backups ao OneDrive.
 O envio à nuvem permanece manual enquanto a sincronização estiver pendente.
+
+## Execução automática e restauração confirmadas em 14/10/2026
+
+A tarefa MaterialsReturn-PersonalBackup executou automaticamente
+às 18:30:01, com LastTaskResult igual a zero.
+O log registrou a geração do backup entre 18:30:05 e 18:30:07.
+
+Arquivo: materials-return-20261014-183006-6e1dbcfe.dump
+Tamanho: 15864 bytes.
+SHA256: 1F6EFAC375FB515FEB8D37D86E1514206524FC92652B19D629032ED706548F82
+
+O hash local foi conferido antes da restauração no banco separado
+materials_restore_scheduled_20261014_184435_8a81ed04.
+
+A cópia restaurada apresentou:
+
+- 1 usuário.
+- 6 materiais.
+- 6 cursos.
+- 13 composições de cursos.
+- 17 eventos.
+- 35 itens de eventos.
+- 6 migrações aprovadas.
+
+As contagens corresponderam à conferência anterior do banco pessoal.
+O banco materials_return não foi substituído.
+
+Essa validação confirma a execução automática observada e a restauração
+SQL do backup com as contagens esperadas. Não compara todos os campos
+dos registros nem testa o login da aplicação na cópia restaurada.
+O envio desse novo arquivo ao OneDrive não foi confirmado.
