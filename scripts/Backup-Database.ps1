@@ -1,5 +1,5 @@
 param(
-    [string]$OutputDirectory = (Join-Path $env:LOCALAPPDATA "MaterialsReturn\backups")
+    [string]$OutputDirectory = (Join-Path $env:LOCALAPPDATA "MaterialsReturn\backups\personal")
 )
 
 $ErrorActionPreference = "Stop"

@@ -26,7 +26,7 @@ Execute:
 
 Por padrão, os arquivos ficam em:
 
-    %LOCALAPPDATA%\MaterialsReturn\backups
+    %LOCALAPPDATA%\MaterialsReturn\backups\personal
 
 Para escolher outra pasta:
 
@@ -158,3 +158,35 @@ manualmente e sua presença online deve ser conferida.
 
 A cópia na nuvem não substitui a validação de restauração.
 A retenção dos arquivos ainda não foi automatizada.
+
+## Organização e prévia de retenção
+
+Os scripts Backup-Database.ps1 e Stop-PersonalEnvironment.ps1
+usam por padrão a pasta:
+
+    %LOCALAPPDATA%\MaterialsReturn\backups\personal
+
+Os três backups pessoais iniciais foram movidos para essa pasta.
+Os antigos backups de validação ficaram fora dela.
+A cópia manual conferida no OneDrive foi preservada.
+
+Para consultar a prévia:
+
+    .\scripts\Get-BackupRetentionPlan.ps1 | Format-Table Name, Action, Reason -AutoSize
+
+A regra mantém todos os backups dos últimos 30 dias e, no mínimo,
+os 10 mais recentes, usando LastWriteTime como referência.
+
+O script consulta somente arquivos diretamente na pasta indicada,
+com nomes no padrão materials-return-AAAAMMDD-HHMMSS-identificador.dump.
+Não percorre subpastas e não altera arquivos locais ou no OneDrive.
+
+Arquivos fora do prazo e dos 10 mais recentes são apresentados como
+candidatos a remoção. Nenhuma exclusão é executada.
+
+Em 14/10/2026, um novo backup foi gerado no destino padrão,
+com 14582 bytes. A prévia classificou os quatro backups pessoais
+como Manter.
+
+A exclusão automática, o agendamento e a sincronização automática
+com o OneDrive permanecem pendentes.

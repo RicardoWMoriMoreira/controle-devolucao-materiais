@@ -1,6 +1,6 @@
 param(
     [string]$BackupDirectory = (
-        Join-Path $env:LOCALAPPDATA "MaterialsReturn\backups"
+        Join-Path $env:LOCALAPPDATA "MaterialsReturn\backups\personal"
     )
 )
 

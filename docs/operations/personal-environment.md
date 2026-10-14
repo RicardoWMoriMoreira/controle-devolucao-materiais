@@ -128,7 +128,7 @@ reaplicar a configuração dos papéis e permissões apropriadas.
 
 ## Pendências operacionais
 
-- Automatizar backups e definir retenção.
+- Automatizar o agendamento e a aplicacao da retencao; a previa ja esta disponivel.
 - Manter uma cópia de backup fora do computador.
 - Validar a recuperação com dados reais após o início do uso.
 - Preparar um procedimento de atualização das imagens e migrações.
