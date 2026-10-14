@@ -190,3 +190,62 @@ como Manter.
 
 A exclusão automática, o agendamento e a sincronização automática
 com o OneDrive permanecem pendentes.
+
+## Backup diário pelo Agendador do Windows
+
+A tarefa MaterialsReturn-PersonalBackup foi configurada para execução
+diária às 18:30, no horário local do Windows.
+
+Executa scripts/Invoke-ScheduledBackup.ps1 em PowerShell separado,
+sem perfil, sem interação e com janela oculta. Usa a conta Windows
+que registrou a tarefa, com logon Interactive e RunLevel Limited.
+
+O computador precisa estar ligado, a sessão do usuário aberta,
+o Docker disponível e o banco pessoal em execução.
+
+A configuração permite execução em bateria, impede instâncias
+simultâneas da mesma tarefa e limita cada execução a dez minutos.
+Em caso de falha, prevê três novas tentativas, com intervalo
+de dez minutos. StartWhenAvailable permite tentar executar
+após um horário perdido, quando houver disponibilidade.
+
+O script registra a execução em:
+
+    %LOCALAPPDATA%\MaterialsReturn\logs\scheduled-backup-*.log
+
+Código zero indica conclusão do backup.
+Código diferente de zero indica falha e exige conferência do log.
+
+Para consultar a tarefa:
+
+    Get-ScheduledTaskInfo -TaskName "MaterialsReturn-PersonalBackup" -TaskPath "\" | Format-List NextRunTime, LastRunTime, LastTaskResult
+
+Para acionar manualmente pelo Agendador:
+
+    Start-ScheduledTask -TaskName "MaterialsReturn-PersonalBackup" -TaskPath "\"
+
+Para desabilitar o agendamento:
+
+    Disable-ScheduledTask -TaskName "MaterialsReturn-PersonalBackup" -TaskPath "\"
+
+### Validação em 14/10/2026
+
+O comando foi testado primeiro em um processo PowerShell separado,
+com código zero e log de sucesso.
+
+A tarefa registrada foi acionada manualmente pelo Agendador.
+LastRunTime confirmou 09:41:38 e LastTaskResult retornou zero.
+
+O log confirmou um novo backup em backups/personal, com 14582 bytes.
+NextRunTime indicou 14/10/2026 às 18:30.
+
+Esse teste comprova a execução pelo Agendador quando acionada manualmente.
+A execução automática no horário diário ainda não foi observada.
+As novas tentativas após falha também não foram verificadas.
+
+A tarefa foi registrada neste computador; o Git versiona o script
+e esta documentação, mas não instala a tarefa em outro computador.
+
+O backup agendado não encerra os serviços, não exclui arquivos
+e não envia backups ao OneDrive.
+O envio à nuvem permanece manual enquanto a sincronização estiver pendente.
