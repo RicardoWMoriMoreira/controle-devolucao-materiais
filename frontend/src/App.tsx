@@ -5,9 +5,10 @@ import type { CurrentUser } from './services/auth'
 import EventsPanel from './components/EventsPanel'
 import MaterialsPanel from './components/MaterialsPanel'
 import CoursesPanel from './components/CoursesPanel'
+import AssistantPanel from './components/AssistantPanel'
 import './App.css'
 
-type Section = 'events' | 'materials' | 'courses'
+type Section = 'events' | 'materials' | 'courses' | 'assistant'
 
 function App() {
   const [section, setSection] = useState<Section>('events')
@@ -186,6 +187,14 @@ function App() {
               >
                 Cursos
               </button>
+              <button
+                type="button"
+                aria-pressed={section === 'assistant'}
+                onClick={() => changeSection('assistant')}
+                disabled={busy || operationBusy}
+              >
+                Assistente
+              </button>
             </nav>
 
             <p className="navigation-hint">
@@ -196,6 +205,12 @@ function App() {
 
             {error && <p className="error" role="alert">{error}</p>}
 
+            {section === 'assistant' && (
+              <AssistantPanel
+                onSessionExpired={handleSessionExpired}
+                onBusyChange={setOperationBusy}
+              />
+            )}
             {section === 'events' && (
               <EventsPanel
                 onDirtyChange={setDraftDirty}

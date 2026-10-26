@@ -20,8 +20,12 @@ services:
     image: materials-return-backend:local
     build:
       context: ./backend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      ASSISTANT_AI_ENABLED: "true"
+      ASSISTANT_AI_ENDPOINT: http://host.docker.internal:11434/api/chat
       DB_URL: jdbc:postgresql://database:5432/materials_return
       DB_USERNAME: materials_runtime
       DB_PASSWORD: ${PERSONAL_RUNTIME_PASSWORD:?Configure PERSONAL_RUNTIME_PASSWORD}
